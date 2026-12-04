@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.langiewicz.goggleshead.core.TrackingStatus;
 import eu.midnightdust.lib.config.MidnightConfig;
 import java.io.IOException;
 import java.io.InputStream;
@@ -75,6 +76,18 @@ class TranslationsTest {
 		Map<String, String> english = load(ENGLISH);
 
 		List<String> missing = settingsScreenKeys().filter(not(english::containsKey)).toList();
+
+		assertEquals(List.of(), missing);
+	}
+
+	@Test
+	void everyStatusMessageHasEnglishText() {
+		Map<String, String> english = load(ENGLISH);
+
+		List<String> missing = Arrays.stream(TrackingStatus.values())
+				.map(GogglesHead::statusKey)
+				.filter(not(english::containsKey))
+				.toList();
 
 		assertEquals(List.of(), missing);
 	}

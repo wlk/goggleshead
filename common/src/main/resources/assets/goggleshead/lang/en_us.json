@@ -10,8 +10,9 @@
 	"goggleshead.message.recentred": "View recentred.",
 	"goggleshead.message.reloaded": "Config reloaded.",
 	"goggleshead.message.reloaded_with_problems": "Config reloaded with %s warning(s); see the game log.",
+	"goggleshead.status.mod_off": "Head tracking: the mod is switched off. Switch it on in its settings (Mod enabled).",
 	"goggleshead.status.off": "Head tracking: OFF",
-	"goggleshead.status.receiver_failed": "Head tracking: cannot listen (%s). Close opentrack or change the port in the settings.",
+	"goggleshead.status.receiver_failed": "Head tracking: cannot listen (%s). Close opentrack and save the settings again, or change the port.",
 	"goggleshead.status.waiting_for_data": "Head tracking: ON, waiting for head tracking data on UDP %s. Is your tracker sending opentrack UDP?",
 	"goggleshead.status.tracking": "Head tracking: ON (UDP %s)",
 

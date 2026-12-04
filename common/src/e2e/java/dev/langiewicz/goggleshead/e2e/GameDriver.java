@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * What the shared end-to-end scenario needs from a game client. Implemented on top of Fabric's
@@ -49,6 +50,9 @@ public interface GameDriver {
 
 	/** A joined singleplayer world. */
 	interface World extends AutoCloseable {
+
+		/** Runs {@code action} on the integrated server's thread and waits for it to finish. */
+		void runOnServer(Consumer<MinecraftServer> action);
 
 		@Override
 		void close();

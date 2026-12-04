@@ -2,12 +2,14 @@ package dev.langiewicz.goggleshead.gametest;
 
 import dev.langiewicz.goggleshead.e2e.GameDriver;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
 
 /** {@link GameDriver} on top of Fabric's client game test API. */
 final class FabricGameDriver implements GameDriver {
@@ -47,11 +49,28 @@ final class FabricGameDriver implements GameDriver {
 	public World createWorld() {
 		TestSingleplayerContext world = context.worldBuilder().create();
 		context.waitFor(minecraft -> minecraft.player != null);
-		return world::close;
+		return new FabricWorld(world);
 	}
 
 	@Override
 	public Path configDir() {
 		return FabricLoader.getInstance().getConfigDir();
+	}
+
+	/**
+	 * Fabric runs the integrated server in step with the test thread, so waiting on a task
+	 * submitted to the server directly would deadlock; its test API schedules the work instead.
+	 */
+	private record FabricWorld(TestSingleplayerContext context) implements World {
+
+		@Override
+		public void runOnServer(Consumer<MinecraftServer> action) {
+			context.getServer().runOnServer(action::accept);
+		}
+
+		@Override
+		public void close() {
+			context.close();
+		}
 	}
 }

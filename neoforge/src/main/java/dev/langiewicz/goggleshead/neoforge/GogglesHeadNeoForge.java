@@ -7,7 +7,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -28,14 +27,13 @@ public final class GogglesHeadNeoForge {
 
 	public GogglesHeadNeoForge(IEventBus modBus, ModContainer container) {
 		modBus.addListener(this::registerKeys);
-		modBus.addListener(this::clientSetup);
+		modBus.addListener((FMLClientSetupEvent event) -> initializeOnClientThread());
 		container.registerExtensionPoint(IConfigScreenFactory.class,
 				(mod, parent) -> GogglesHead.settingsScreen(parent));
 		NeoForge.EVENT_BUS.addListener(
 				(ClientTickEvent.Post event) -> GogglesHead.onClientTick(Minecraft.getInstance()));
 		NeoForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> GogglesHead.shutdown());
-		// Low priority: add the head on top of whatever other mods did to the camera.
-		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, CameraAngles::addHeadOffset);
+		// The camera offset is added by CameraMixin, not by ViewportEvent.ComputeCameraAngles (see there).
 	}
 
 	private void registerKeys(RegisterKeyMappingsEvent event) {
@@ -43,9 +41,12 @@ public final class GogglesHeadNeoForge {
 		keys.get().all().forEach(event::register);
 	}
 
-	@SuppressWarnings("FutureReturnValueIgnored") // NeoForge reports failed enqueued work as a loading error
-	private void clientSetup(FMLClientSetupEvent event) {
-		// Setup events run on worker threads; initialise on the client thread like Fabric does.
-		event.enqueueWork(() -> GogglesHead.initialize(keys.get()));
+	/**
+	 * Setup events and their {@code enqueueWork} run on mod-loading threads, not on the client
+	 * thread. The start-up is handed to the client thread, as on Fabric; it runs as soon as the game
+	 * loop starts.
+	 */
+	private void initializeOnClientThread() {
+		Minecraft.getInstance().execute(() -> GogglesHead.initialize(keys.get()));
 	}
 }

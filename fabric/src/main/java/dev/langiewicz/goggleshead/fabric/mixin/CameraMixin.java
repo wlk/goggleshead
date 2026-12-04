@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Adds the head offset to the first-person camera (Fabric; NeoForge uses its camera angles event).
+ * Adds the head offset to the first-person camera (Fabric; NeoForge has its own CameraMixin).
  *
  * <p>In Minecraft 26.x {@code Camera.update} calls {@code alignWithEntity}, which copies the
  * entity rotation via {@code setRotation}; only afterwards are the view matrix, cull frustum and

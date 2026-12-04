@@ -10,6 +10,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -66,14 +67,16 @@ public final class FakeTracker implements AutoCloseable {
 		}
 	}
 
+	/** Stops sending; fails if sending stopped early, with the UDP error that stopped it as the cause. */
 	@Override
 	public void close() {
-		boolean failed = task.isDone() && !task.isCancelled();
+		// A periodic task only ends on its own by throwing; the executor keeps that exception in the future.
+		boolean failed = task.state() == Future.State.FAILED;
 		task.cancel(true);
 		sender.shutdownNow();
 		socket.close();
 		if (failed) {
-			throw new IllegalStateException("fake tracker stopped sending early; see the log for the UDP error");
+			throw new IllegalStateException("fake tracker stopped sending early", task.exceptionNow());
 		}
 	}
 }

@@ -10,6 +10,10 @@ import dev.langiewicz.goggleshead.core.HeadTrackingConfig;
 import dev.langiewicz.goggleshead.core.ReceiverStatus;
 import dev.langiewicz.goggleshead.core.TrackingStatus;
 import dev.langiewicz.goggleshead.core.UdpPoseReceiver;
+import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -20,11 +24,19 @@ class HeadTrackingControllerTest {
 	private static final HeadTrackingConfig ON = HeadTrackingConfig.defaults();
 	private static final HeadTrackingConfig OFF = ON.withModEnabled(false);
 	private static final int ANY_FREE_PORT = 0;
+	private static final InetAddress LOOPBACK = InetAddress.ofLiteral(HeadTrackingConfig.DEFAULT_BIND_ADDRESS);
 
 	/** Records every listener the controller opens; each one binds a free loopback port. */
 	private final List<UdpPoseReceiver> started = new ArrayList<>();
 	private final ReceiverFactory receivers = (address, port) -> {
 		UdpPoseReceiver receiver = UdpPoseReceiver.start(address, ANY_FREE_PORT, System::nanoTime);
+		started.add(receiver);
+		return receiver;
+	};
+
+	/** Like {@link #receivers} but binds the configured port, so a test can occupy it first. */
+	private final ReceiverFactory receiversOnTheConfiguredPort = (address, port) -> {
+		UdpPoseReceiver receiver = UdpPoseReceiver.start(address, port, System::nanoTime);
 		started.add(receiver);
 		return receiver;
 	};
@@ -41,7 +53,7 @@ class HeadTrackingControllerTest {
 		assertTrue(started.isEmpty());
 		assertFalse(controller.isActive());
 		assertTrue(controller.receiver().isEmpty());
-		assertEquals(TrackingStatus.OFF, controller.status());
+		assertEquals(TrackingStatus.MOD_OFF, controller.status());
 	}
 
 	@Test
@@ -85,6 +97,24 @@ class HeadTrackingControllerTest {
 
 		assertFalse(changed);
 		assertTrue(started.isEmpty());
+	}
+
+	@Test
+	void savingTheSameSettingsRetriesAListenerThatCouldNotBind() throws IOException {
+		HeadTrackingConfig config;
+		HeadTrackingController controller;
+		try (DatagramSocket opentrack = new DatagramSocket(new InetSocketAddress(LOOPBACK, ANY_FREE_PORT))) {
+			config = ON.toBuilder().port(opentrack.getLocalPort()).build();
+			controller = new HeadTrackingController(config, receiversOnTheConfiguredPort, System::nanoTime);
+			assertEquals(ReceiverStatus.State.FAILED, controller.receiver().orElseThrow().status().state());
+		}
+		// The player closed opentrack and saves the settings (or reloads them) without changing them.
+
+		boolean changed = controller.applyConfig(config);
+
+		assertTrue(changed);
+		assertEquals(2, started.size());
+		assertEquals(ReceiverStatus.State.LISTENING, controller.receiver().orElseThrow().status().state());
 	}
 
 	@Test

@@ -57,8 +57,8 @@ shramko-goggles-link produces the data for DJI Goggles 3 is documented in detail
 - Looking further up or down than Minecraft's 90 degree limit does not shift your view: when your
   head comes back, the player comes back to where they were.
 - **Mod on/off switch** in the settings: switched off, the mod can stay installed but does
-  nothing at all (no network port, no view or player changes, its keys do nothing) until you
-  switch it back on.
+  nothing at all (no network port, no view or player changes, its recentre and toggle keys do
+  nothing) until you switch it back on.
 - Safe defaults: listens on loopback only, ignores malformed packets, stops applying the head pose
   half a second after packets stop, and never crashes the game over a bad config file.
 
@@ -237,9 +237,9 @@ configurations. Minecraft 26.3 is not obfuscated, so the game's classes have the
 
 The end-to-end test is shared by both loaders (`common/src/e2e/`): a fake tracker streams opentrack
 UDP while the test opens the settings screen through the loader's mod list, switches the game to
-Polish and back, and checks player and camera rotation, recentring, the toggle key, per-axis
-limits and sources, roll and restarting the listener on a new port. Each run opens a game window
-for about a minute; on headless Linux use `xvfb-run`.
+Polish and back, and checks player and camera rotation (also lying in a bed), recentring, the
+toggle key, per-axis limits and sources, roll and restarting the listener on a new port. Each run
+opens a game window for about a minute; on headless Linux use `xvfb-run`.
 
 Rule files live in `config/` (`checkstyle/checkstyle.xml`, `pmd/ruleset.xml`,
 `spotbugs/exclude.xml`); tool versions are in `gradle.properties`.
@@ -262,11 +262,11 @@ common/          Shared code, compiled against vanilla Minecraft
   src/main/resources/assets/goggleshead/
                  icon.png, lang/en_us.json (default), lang/pl_pl.json
   src/test/      JUnit tests
-  src/e2e/       End-to-end scenario shared by both loaders (GameDriver, FakeTracker)
+  src/e2e/       End-to-end scenario shared by both loaders (GameDriver, FakeTracker, Bedtime)
 fabric/          Fabric entrypoint, Mod Menu integration, CameraMixin (camera offset and roll),
                  client game test running the shared scenario
-neoforge/        NeoForge entrypoint (camera offset and roll via ViewportEvent.ComputeCameraAngles,
-                 config screen in the mods list), test mod running the shared scenario
+neoforge/        NeoForge entrypoint (config screen in the mods list), CameraMixin (camera offset
+                 and roll), test mod running the shared scenario
 build-logic/     Gradle convention plugins: Java tooling, and packaging common into loader jars
 tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets),
                  make_icon.py (draws icon.png), make_promo.py (draws the promo banner),
@@ -324,8 +324,8 @@ In `gradle.properties`, bump `minecraft_version`, `minecraft_version_range` and 
 for Fabric `fabric_loader_version`, `loom_version` and `fabric_api_version` (values from
 <https://fabricmc.net/develop>); for NeoForge `neoforge_version` and `moddevgradle_version` (values
 from <https://projects.neoforged.net/neoforged/neoforge>); and the Modrinth versions of MidnightLib,
-Mod Menu and Placeholder API. The mixins target Minecraft internals (`Camera.alignWithEntity` on
-Fabric, `MouseHandler.handleAccumulatedMovement` on both); if those change, the game reports a
+Mod Menu and Placeholder API. The mixins target Minecraft internals (`Camera.alignWithEntity` and
+`MouseHandler.handleAccumulatedMovement`, on both loaders); if those change, the game reports a
 mixin error at startup. `./gradlew :fabric:runClientGameTest :neoforge:runE2e` verifies the whole
 chain on both loaders after an update.
 

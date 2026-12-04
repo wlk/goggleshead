@@ -5,6 +5,7 @@ import dev.langiewicz.goggleshead.core.HeadOffset;
 import dev.langiewicz.goggleshead.core.HeadTrackingConfig;
 import dev.langiewicz.goggleshead.core.PitchLimiter;
 import dev.langiewicz.goggleshead.core.PoseProcessor;
+import dev.langiewicz.goggleshead.core.ReceiverStatus;
 import dev.langiewicz.goggleshead.core.TrackerState;
 import dev.langiewicz.goggleshead.core.TrackingMode;
 import dev.langiewicz.goggleshead.core.TrackingStatus;
@@ -98,9 +99,10 @@ public final class HeadTrackingController {
 	}
 
 	/**
-	 * Applies a saved config. Switching the mod off closes the UDP listener; switching it on, or
-	 * changing the address or port, (re)starts it. The view is recentred when anything but the
-	 * tracking on/off switch changed (the mapping may differ).
+	 * Applies a saved config. Switching the mod off closes the UDP listener; switching it on,
+	 * changing the address or port, or saving while the listener is not listening (typically
+	 * opentrack held the port and has been closed since) (re)starts it. The view is recentred when
+	 * anything but the tracking on/off switch changed (the mapping may differ).
 	 *
 	 * @return true if the UDP listener was started, restarted or closed
 	 */
@@ -114,7 +116,7 @@ public final class HeadTrackingController {
 			state = PoseProcessor.recentre(state);
 		}
 		UdpPoseReceiver current = receiver;
-		if (current != null && previous.sameListener(updated)) {
+		if (current != null && previous.sameListener(updated) && isListening(current)) {
 			return false;
 		}
 		if (current != null) {
@@ -140,7 +142,7 @@ public final class HeadTrackingController {
 	public TrackingStatus status() {
 		UdpPoseReceiver listener = receiver;
 		if (listener == null) {
-			return TrackingStatus.OFF;
+			return TrackingStatus.MOD_OFF;
 		}
 		HeadTrackingConfig current = config;
 		long now = clock.getAsLong();
@@ -162,6 +164,10 @@ public final class HeadTrackingController {
 	/** Stops the UDP listener. */
 	public void stop() {
 		switchOff();
+	}
+
+	private static boolean isListening(UdpPoseReceiver listener) {
+		return listener.status().state() == ReceiverStatus.State.LISTENING;
 	}
 
 	private static boolean isPlaying(Minecraft minecraft) {

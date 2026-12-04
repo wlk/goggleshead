@@ -4,8 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.langiewicz.goggleshead.e2e.GameDriver;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.KeyMapping;
@@ -22,6 +24,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -85,8 +88,13 @@ final class NeoForgeGameDriver implements GameDriver {
 	@Override
 	public <T> T computeOnClient(Function<Minecraft, T> action) {
 		Minecraft minecraft = Minecraft.getInstance();
+		return await(minecraft.submit(() -> action.apply(minecraft)), "client");
+	}
+
+	/** Waits for an action submitted to a game thread and rethrows what it threw. */
+	private static <T> T await(Future<T> result, String thread) {
 		try {
-			return minecraft.submit(() -> action.apply(minecraft)).get(CLIENT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+			return result.get(CLIENT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
 		} catch (ExecutionException e) {
 			if (e.getCause() instanceof RuntimeException runtime) {
 				throw runtime;
@@ -94,12 +102,12 @@ final class NeoForgeGameDriver implements GameDriver {
 			if (e.getCause() instanceof Error error) {
 				throw error;
 			}
-			throw new IllegalStateException("client action failed", e.getCause());
+			throw new IllegalStateException(thread + " action failed", e.getCause());
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new IllegalStateException("interrupted while waiting for the client", e);
+			throw new IllegalStateException("interrupted while waiting for the " + thread, e);
 		} catch (TimeoutException e) {
-			throw new AssertionError("the client thread did not run the action in time", e);
+			throw new AssertionError("the " + thread + " thread did not run the action in time", e);
 		}
 	}
 
@@ -133,7 +141,22 @@ final class NeoForgeGameDriver implements GameDriver {
 		});
 		waitFor(minecraft -> minecraft.player != null && minecraft.gui.screen() == null, WORLD_LOAD_TIMEOUT_TICKS);
 		waitTicks(SCREENSHOT_TICKS);
-		return this::leaveWorld;
+		return new NeoForgeWorld();
+	}
+
+	/** The joined world; the integrated server runs on its own, so tasks can simply be submitted to it. */
+	private final class NeoForgeWorld implements World {
+
+		@Override
+		public void runOnServer(Consumer<MinecraftServer> action) {
+			MinecraftServer server = computeOnClient(Minecraft::getSingleplayerServer);
+			await(server.submit(() -> action.accept(server)), "server");
+		}
+
+		@Override
+		public void close() {
+			leaveWorld();
+		}
 	}
 
 	/** Same world settings as Fabric's client game tests: flat, fixed seed, no mobs, frozen time. */

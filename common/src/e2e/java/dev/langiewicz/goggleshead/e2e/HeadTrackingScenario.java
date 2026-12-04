@@ -39,6 +39,8 @@ public final class HeadTrackingScenario {
 	private static final int SETTLE_TICKS = 10;
 	private static final float TOLERANCE_DEGREES = 0.5F;
 	private static final double ROLL_DEGREES = 15;
+	/** Tolerance for {@link View#cameraLeftY()}, a vector component rather than an angle. */
+	private static final float ROLL_TOLERANCE = 0.005F;
 	private static final int OTHER_PORT = 4243;
 	private static final HeadTrackingConfig DEFAULTS = HeadTrackingConfig.defaults();
 	private static final int TICKS_PER_SECOND = 20;
@@ -75,7 +77,6 @@ public final class HeadTrackingScenario {
 	}
 
 	/** Runs every check; throws {@link AssertionError} on the first failure. */
-	@SuppressWarnings("try") // the world only needs to exist (and be closed) around the checks
 	public void run() {
 		settingsScreenOpensFromModList();
 		settingsFollowTheGameLanguage();
@@ -91,6 +92,7 @@ public final class HeadTrackingScenario {
 			toggleKeyStopsAndResumesTracking(tracker);
 			limitsAndSourcesApplyPerAxis(tracker);
 			headOnlyMovesTheCameraInCameraMode(tracker);
+			headStillMovesTheCameraInBed(tracker, world);
 			switchingTheModOffLeavesTheGameAlone(tracker);
 		}
 		changingThePortRestartsTheListener();
@@ -287,9 +289,27 @@ public final class HeadTrackingScenario {
 		expectNear("player pitch untouched in camera mode", centred.playerPitch(), looked.playerPitch());
 		expectNear("camera yaw = player yaw + head yaw", looked.playerYaw() + 25, looked.cameraYaw());
 		expectNear("camera pitch = player pitch - head pitch", looked.playerPitch() + 20, looked.cameraPitch());
-		// Rolling the head right lifts the left edge of the view; looking down shortens that lift by cos(pitch).
-		double expectedLeftY = Math.sin(Math.toRadians(ROLL_DEGREES)) * Math.cos(Math.toRadians(looked.cameraPitch()));
-		expectNear("camera roll (left edge lift)", (float) expectedLeftY, looked.cameraLeftY(), 0.005F);
+		expectNear("camera roll (left edge lift)", leftEdgeLift(looked), looked.cameraLeftY(), ROLL_TOLERANCE);
+	}
+
+	/** The camera must follow the head in bed too, where the game points it along the bed, not the player's way. */
+	private void headStillMovesTheCameraInBed(FakeTracker tracker, GameDriver.World world) {
+		tracker.look(25, -20, ROLL_DEGREES); // camera mode is still applied from the previous check
+		try (Bedtime bedtime = Bedtime.goToBed(driver, world)) {
+			View lying = settle();
+			bedtime.expectAsleep();
+			LOG.info("In-bed screenshot: {}", driver.takeScreenshot("goggleshead-camera-mode-in-bed"));
+
+			expectNear("camera yaw in bed = bed direction + head yaw", Bedtime.CAMERA_YAW_IN_BED + 25,
+					lying.cameraYaw());
+			expectNear("camera pitch in bed = -head pitch", 20, lying.cameraPitch());
+			expectNear("camera roll in bed (left edge lift)", leftEdgeLift(lying), lying.cameraLeftY(), ROLL_TOLERANCE);
+		}
+	}
+
+	/** Rolling the head right lifts the left edge of the view; looking down shortens that lift by cos(pitch). */
+	private static float leftEdgeLift(View view) {
+		return (float) (Math.sin(Math.toRadians(ROLL_DEGREES)) * Math.cos(Math.toRadians(view.cameraPitch())));
 	}
 
 	private void switchingTheModOffLeavesTheGameAlone(FakeTracker tracker) {
@@ -300,12 +320,14 @@ public final class HeadTrackingScenario {
 		driver.pressKey(InputConstants.KEY_H);
 		driver.pressKey(InputConstants.KEY_R);
 		View after = settle();
+		// The dropped presses show "the mod is switched off" in the action bar.
+		LOG.info("Mod-off screenshot: {}", driver.takeScreenshot("goggleshead-mod-off-keys"));
 
 		expectNear("player yaw untouched while the mod is off", before.playerYaw(), after.playerYaw());
 		expectNear("player pitch untouched while the mod is off", before.playerPitch(), after.playerPitch());
 		expectNear("camera yaw = player yaw while the mod is off", after.playerYaw(), after.cameraYaw());
 		expectNear("camera pitch = player pitch while the mod is off", after.playerPitch(), after.cameraPitch());
-		expectNear("no camera roll while the mod is off", 0, after.cameraLeftY(), 0.005F);
+		expectNear("no camera roll while the mod is off", 0, after.cameraLeftY(), ROLL_TOLERANCE);
 		expectPortFree(HeadTrackingConfig.DEFAULT_PORT);
 		if (!driver.computeOnClient(minecraft -> GogglesHead.currentConfig().orElseThrow().enabled())) {
 			throw new AssertionError("the toggle key changed the settings while the mod was off");

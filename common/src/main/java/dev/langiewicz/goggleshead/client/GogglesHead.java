@@ -33,7 +33,10 @@ public final class GogglesHead {
 	private GogglesHead() {
 	}
 
-	/** Loads the config and starts the UDP listener. Call once, on the client thread, before any other method. */
+	/**
+	 * Loads the config and starts the UDP listener. Call once, on the client thread; until then the
+	 * other methods leave the game alone.
+	 */
 	public static void initialize(KeyBindings keyBindings) {
 		HeadTrackingConfig config = logged(GogglesHeadConfig.load()).config();
 		HeadTrackingController created = new HeadTrackingController(config,
@@ -108,10 +111,7 @@ public final class GogglesHead {
 		if (current.isActive()) {
 			handleTrackingKeys(minecraft, current, bindings);
 		} else {
-			// Switched off: the default keys (R, H) must not do anything. Their presses are dropped so
-			// they do not fire later; the optional reload and settings keys still work.
-			discardClicks(bindings.recentre);
-			discardClicks(bindings.toggle);
+			ignoreTrackingKeys(minecraft, current, bindings);
 		}
 		while (bindings.reload.consumeClick()) {
 			showStatus(minecraft, current, Optional.of(reloadConfig()));
@@ -133,10 +133,29 @@ public final class GogglesHead {
 		}
 	}
 
-	private static void discardClicks(KeyMapping key) {
+	/**
+	 * The mod is switched off: the recentre and toggle keys (R, H) must not change anything. Their
+	 * presses are dropped so they do not fire later, and the player is told why nothing happened.
+	 * The optional reload and settings keys still work, so the mod can be switched back on.
+	 */
+	private static void ignoreTrackingKeys(Minecraft minecraft, HeadTrackingController current,
+			KeyBindings bindings) {
+		int dropped = discardClicks(bindings.recentre) + discardClicks(bindings.toggle);
+		if (dropped > 0) {
+			showStatus(minecraft, current, Optional.empty());
+		}
+	}
+
+	/** Consumes all queued presses and returns how many there were. */
+	private static int discardClicks(KeyMapping key) {
+		int presses = 0;
 		while (key.consumeClick()) {
+			presses++;
+		}
+		if (presses > 0) {
 			LOG.debug("{} ignored: the mod is switched off", key.getName());
 		}
+		return presses;
 	}
 
 	/** Consumes all queued presses; two presses in one tick cancel out, so the file is written at most once. */
@@ -206,11 +225,16 @@ public final class GogglesHead {
 		}
 	}
 
+	/** Translation key of the overlay message for {@code status}. */
+	static String statusKey(TrackingStatus status) {
+		return MOD_ID + ".status." + status.name().toLowerCase(Locale.ROOT);
+	}
+
 	private static void showStatus(Minecraft minecraft, HeadTrackingController current, Optional<Component> prefix) {
 		if (minecraft.player == null) {
 			return;
 		}
-		String statusKey = "goggleshead.status." + current.status().name().toLowerCase(Locale.ROOT);
+		String statusKey = statusKey(current.status());
 		String listener = current.receiver().map(receiver -> receiver.status().detail()).orElse("");
 		MutableComponent status = Component.translatable(statusKey, listener);
 		Component message = prefix.<Component>map(text -> text.copy().append(" ").append(status)).orElse(status);

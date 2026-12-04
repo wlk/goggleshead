@@ -17,6 +17,9 @@ Look around in Minecraft by turning your head. Works with any head tracker that 
 [[mixins]]
 config = "goggleshead.mixins.json"
 
+[[mixins]]
+config = "goggleshead.neoforge.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

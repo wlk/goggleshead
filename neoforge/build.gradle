@@ -42,6 +42,8 @@ neoForge {
 			sourceSet = sourceSets.e2e
 			gameDirectory = file('run/e2e')
 			loadedMods = [mods.goggleshead, mods.goggleshead_e2e]
+			// Lets the game fall back to a CPU Vulkan device (Mesa lavapipe) on machines without a GPU, as on CI
+			jvmArgument '-Drenderpearl.vulkan.allowcpudevice=true'
 		}
 	}
 }

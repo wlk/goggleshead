@@ -6,6 +6,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketException;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,6 +24,7 @@ public final class UdpPoseReceiver implements AutoCloseable {
 
 	private static final Logger LOG = LoggerFactory.getLogger("goggleshead/udp");
 	private static final int RECEIVE_BUFFER = 512;
+	private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(1);
 
 	private final AtomicReference<TimedPose> latest = new AtomicReference<>();
 	private final AtomicReference<ReceiverStatus> status;
@@ -30,6 +32,7 @@ public final class UdpPoseReceiver implements AutoCloseable {
 	private final AtomicLong rejected = new AtomicLong();
 	private final LongSupplier clock;
 	private final DatagramSocket socket;
+	private final AtomicReference<Thread> listener = new AtomicReference<>();
 
 	private UdpPoseReceiver(DatagramSocket socket, ReceiverStatus initial, LongSupplier clock) {
 		this.socket = socket;
@@ -64,6 +67,7 @@ public final class UdpPoseReceiver implements AutoCloseable {
 		UdpPoseReceiver receiver = new UdpPoseReceiver(socket, ReceiverStatus.listening(bound), clock);
 		Thread thread = new Thread(receiver::receiveLoop, "goggleshead-udp-" + socket.getLocalPort());
 		thread.setDaemon(true);
+		receiver.listener.set(thread);
 		thread.start();
 		LOG.info("Listening for goggles head tracking on UDP {}", bound);
 		return receiver;
@@ -90,11 +94,28 @@ public final class UdpPoseReceiver implements AutoCloseable {
 		return rejected.get();
 	}
 
+	/** Stops listening; when this returns, the port is free to bind again. */
 	@Override
 	public void close() {
 		status.set(ReceiverStatus.stopped());
 		if (socket != null) {
 			socket.close();
+			awaitListenerExit();
+		}
+	}
+
+	/**
+	 * On Linux a thread blocked in {@code receive()} keeps the socket, and so the port, alive until
+	 * it wakes up after {@code close()}; waiting for it makes closing synchronous on every OS.
+	 */
+	private void awaitListenerExit() {
+		Thread thread = listener.get(); // set by start() before it returns a receiver with a socket
+		try {
+			if (!thread.join(CLOSE_TIMEOUT)) {
+				LOG.warn("UDP listener {} did not stop within {} ms", thread.getName(), CLOSE_TIMEOUT.toMillis());
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
 		}
 	}
 

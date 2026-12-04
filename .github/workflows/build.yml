@@ -19,12 +19,17 @@ jobs:
         run: ./gradlew build :fabric:compileGametestJava :neoforge:compileE2eJava
       - name: Mutation testing
         run: ./gradlew :common:pitest
+      - name: Install software rendering for the game clients
+        # Mesa's CPU Vulkan driver (lavapipe), as Fabric API's own CI does
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
       - name: End-to-end test in a real Fabric client
         timeout-minutes: 15
-        run: xvfb-run --auto-servernum ./gradlew :fabric:runClientGameTest
+        # On Linux CI, Loom starts the client inside xvfb-run and allows CPU Vulkan devices
+        run: ./gradlew :fabric:runClientGameTest
       - name: End-to-end test in a real NeoForge client
         timeout-minutes: 15
-        run: xvfb-run --auto-servernum ./gradlew :neoforge:runE2e
+        # ModDevGradle has no virtual display of its own; 24-bit colour is needed for an OpenGL visual
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" ./gradlew :neoforge:runE2e
       - uses: actions/upload-artifact@v7
         if: always()
         with:

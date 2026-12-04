@@ -1,6 +1,7 @@
 package dev.langiewicz.goggleshead.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -9,13 +10,17 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import org.junit.jupiter.api.Test;
 
 /** Integration tests: real UDP sockets on the loopback interface, like shramko-goggles-link uses. */
 class UdpPoseReceiverTest {
 
 	private static final long WAIT_NANOS = 3_000_000_000L;
+	private static final long SLOW_HANDLING_MILLIS = 300;
 
 	@Test
 	void receivesPosesSentLikeOpentrackForwarder() throws Exception {
@@ -120,6 +125,34 @@ class UdpPoseReceiverTest {
 			assertEquals(port, rebound.getLocalPort());
 		}
 		receiver.close(); // idempotent
+	}
+
+	@Test
+	void closeReturnsOnlyAfterTheListenerThreadEnded() throws Exception {
+		CountDownLatch handlingPacket = new CountDownLatch(1);
+		LongSupplier slowClock = () -> { // called while a packet is handled: keeps the listener busy
+			handlingPacket.countDown();
+			pause(SLOW_HANDLING_MILLIS);
+			return System.nanoTime();
+		};
+		UdpPoseReceiver receiver = UdpPoseReceiver.start("127.0.0.1", 0, slowClock);
+		String name = "goggleshead-udp-" + receiver.boundPort();
+		send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, 1, 0, 0)));
+		assertTrue(handlingPacket.await(WAIT_NANOS, TimeUnit.NANOSECONDS));
+
+		receiver.close();
+
+		boolean running = Thread.getAllStackTraces().keySet().stream()
+				.anyMatch(thread -> thread.getName().equals(name) && thread.isAlive());
+		assertFalse(running, "listener thread still running after close(), so its port may still be bound");
+	}
+
+	private static void pause(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	private static void send(int port, byte[] payload) throws IOException {

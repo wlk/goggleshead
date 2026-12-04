@@ -1,0 +1,45 @@
+plugins {
+	id 'goggleshead.loader-conventions'
+	id 'net.fabricmc.fabric-loom'
+}
+
+def prop = { String name -> providers.gradleProperty(name).get() }
+
+dependencies {
+	minecraft "com.mojang:minecraft:${prop('minecraft_version')}"
+	implementation "net.fabricmc:fabric-loader:${prop('fabric_loader_version')}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${prop('fabric_api_version')}"
+
+	// Required at runtime: config storage and the generated settings screen.
+	implementation "maven.modrinth:midnightlib:${prop('midnightlib_version')}-fabric"
+	// Optional at runtime: only provides the "Configure" button in the mod list.
+	compileOnly "maven.modrinth:modmenu:${prop('modmenu_version')}"
+	localRuntime "maven.modrinth:modmenu:${prop('modmenu_version')}"
+	localRuntime "maven.modrinth:placeholder-api:${prop('placeholder_api_version')}"
+}
+
+// End-to-end tests in a real Minecraft client (src/gametest). Run explicitly with
+// `./gradlew :fabric:runClientGameTest`: it opens a game window, so it is not part of `check`.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'goggleshead-gametest'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// The end-to-end scenario itself is shared with NeoForge (common/src/e2e).
+sourceSets.named('gametest') {
+	java.srcDir rootProject.file('common/src/e2e/java')
+}
+
+modrinth {
+	loaders = ['fabric']
+	dependencies {
+		required.project 'fabric-api'
+		required.project 'midnightlib'
+		optional.project 'modmenu'
+	}
+}

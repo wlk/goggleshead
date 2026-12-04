@@ -1,164 +1,19 @@
+// Loader plugins are declared once here so that every module uses the same plugin classloader.
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'jacoco'
-	id 'checkstyle'
-	id 'pmd'
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.neoforged.moddev' version "${moddevgradle_version}" apply false
+	id 'info.solidsoft.pitest' version "${pitest_plugin_version}" apply false
 	id 'com.diffplug.spotless' version "${spotless_plugin_version}"
-	id 'com.github.spotbugs' version "${spotbugs_plugin_version}"
-	id 'net.ltgt.errorprone' version "${errorprone_plugin_version}"
-	id 'info.solidsoft.pitest' version "${pitest_plugin_version}"
-	id 'com.modrinth.minotaur' version "${minotaur_version}"
 }
 
-// Third-party mods come only from Modrinth (the mod is published there too).
+// Spotless downloads its formatters (removeUnusedImports uses google-java-format).
 repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = 'Modrinth'
-				url = 'https://api.modrinth.com/maven'
-			}
-		}
-		filter {
-			includeGroup 'maven.modrinth'
-		}
-	}
+	mavenCentral()
 }
-
-base {
-	archivesName = project.archives_base_name
-}
-
-// End-to-end tests in a real Minecraft client (src/gametest). Run explicitly with
-// `./gradlew runClientGameTest`: it opens a game window, so it is not part of `check`.
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = 'goggleshead-gametest'
-		enableGameTests = false
-		enableClientGameTests = true
-		eula = true
-	}
-}
-
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	// Required at runtime: config storage and the generated settings screen.
-	implementation "maven.modrinth:midnightlib:${project.midnightlib_version}"
-	// Optional at runtime: only provides the "Configure" button in the mod list.
-	compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
-	localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
-	localRuntime "maven.modrinth:placeholder-api:${project.placeholder_api_version}"
-
-	errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
-
-	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
-	testImplementation 'org.junit.jupiter:junit-jupiter'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-java {
-	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-	it.options.compilerArgs += ['-Xlint:all,-processing,-serial,-classfile', '-Werror']
-	it.options.errorprone {
-		disableWarningsInGeneratedCode = true
-		// Mixin targets are Minecraft classes; Error Prone cannot see that @Shadow fields are written by the game.
-		excludedPaths = '.*/dev/langiewicz/goggleshead/mixin/.*'
-	}
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName" }
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Tests and coverage
-// ---------------------------------------------------------------------------
-
-// Only the Minecraft-independent core can run without launching the game, so coverage and
-// mutation testing are measured (and enforced) on that package.
-def corePackage = 'dev/langiewicz/goggleshead/core/**'
-
-test {
-	useJUnitPlatform()
-	finalizedBy jacocoTestReport
-}
-
-jacoco {
-	toolVersion = project.jacoco_version
-}
-
-jacocoTestReport {
-	dependsOn test
-	classDirectories.setFrom(files(sourceSets.main.output.classesDirs.collect {
-		fileTree(dir: it, include: corePackage)
-	}))
-	reports {
-		xml.required = true
-		html.required = true
-	}
-}
-
-jacocoTestCoverageVerification {
-	dependsOn test
-	classDirectories.setFrom(jacocoTestReport.classDirectories)
-	violationRules {
-		rule {
-			limit {
-				counter = 'LINE'
-				minimum = 0.80
-			}
-			limit {
-				counter = 'BRANCH'
-				minimum = 0.80
-			}
-		}
-	}
-}
-
-pitest {
-	pitestVersion = project.pitest_version
-	junit5PluginVersion = project.pitest_junit5_plugin_version
-	targetClasses = ['dev.langiewicz.goggleshead.core.*']
-	targetTests = ['dev.langiewicz.goggleshead.core.*']
-	threads = Runtime.runtime.availableProcessors()
-	outputFormats = ['HTML', 'XML']
-	timestampedReports = false
-	mutationThreshold = 90
-	coverageThreshold = 80
-	timeoutConstInMillis = 4000
-}
-
-// ---------------------------------------------------------------------------
-// Static analysis and formatting
-// ---------------------------------------------------------------------------
 
 spotless {
 	java {
-		target 'src/*/java/**/*.java'
+		target '*/src/*/java/**/*.java'
 		importOrder()
 		removeUnusedImports()
 		leadingSpacesToTabs()
@@ -166,7 +21,8 @@ spotless {
 		endWithNewline()
 	}
 	format 'misc', {
-		target '*.gradle', '*.md', '*.properties', '.gitignore', 'docs/**/*.md', 'src/**/*.json', 'config/**/*.xml'
+		target '*.gradle', '*/*.gradle', 'build-logic/src/**/*.gradle', '*.md', '*.properties', '.gitignore',
+				'docs/**/*.md', '*/src/**/*.json', '*/src/**/*.toml', 'config/**/*.xml'
 		trimTrailingWhitespace()
 		endWithNewline()
 	}
@@ -175,68 +31,4 @@ spotless {
 		trimTrailingWhitespace()
 		endWithNewline()
 	}
-}
-
-checkstyle {
-	toolVersion = project.checkstyle_version
-	configDirectory = file('config/checkstyle')
-	maxWarnings = 0
-}
-
-pmd {
-	toolVersion = project.pmd_version
-	ruleSetFiles = files('config/pmd/ruleset.xml')
-	ruleSets = []
-	consoleOutput = true
-}
-
-// Tests are allowed to be repetitive and assert-heavy; static bug finders target production code.
-tasks.named('pmdTest') { enabled = false }
-tasks.named('pmdGametest') { enabled = false }
-// Mixin handlers look unused to PMD (Mixin calls them) and must use the "modid$name" naming scheme.
-tasks.named('pmdMain') { exclude '**/mixin/**' }
-
-spotbugs {
-	toolVersion = project.spotbugs_version
-	excludeFilter = file('config/spotbugs/exclude.xml')
-	effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
-	reportLevel = com.github.spotbugs.snom.Confidence.valueOf('LOW')
-}
-
-tasks.named('spotbugsTest') { enabled = false }
-tasks.named('spotbugsGametest') { enabled = false }
-
-tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
-	reports {
-		html.required = true
-	}
-}
-
-check.dependsOn jacocoTestCoverageVerification
-
-// ---------------------------------------------------------------------------
-// Publishing to Modrinth (manual only: `MODRINTH_TOKEN=... ./gradlew modrinth`)
-// Dry run without uploading: `./gradlew modrinth -Pmodrinth_debug=true`
-// ---------------------------------------------------------------------------
-
-modrinth {
-	token = providers.environmentVariable('MODRINTH_TOKEN').orElse('')
-	projectId = project.modrinth_project_id
-	versionNumber = "${project.version}+fabric"
-	versionName = "${project.version} (Fabric)"
-	versionType = 'release'
-	uploadFile = jar
-	gameVersions = [project.minecraft_version]
-	loaders = ['fabric']
-	changelog = providers.environmentVariable('MODRINTH_CHANGELOG').orElse('See https://github.com/wlk/goggleshead/releases')
-	debugMode = providers.gradleProperty('modrinth_debug').map { it.toBoolean() }.orElse(false)
-	dependencies {
-		required.project 'fabric-api'
-		required.project 'midnightlib'
-		optional.project 'modmenu'
-	}
-}
-
-tasks.named('modrinth') {
-	notCompatibleWithConfigurationCache('Minotaur reads the project at execution time')
 }

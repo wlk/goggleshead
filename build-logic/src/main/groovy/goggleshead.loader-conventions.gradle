@@ -1,0 +1,91 @@
+// Conventions for the loader modules (fabric, neoforge). Each loader jar is a complete mod: the
+// loader module compiles the common module's sources and resources into itself, so common code
+// is written once and there is no runtime "common" library to ship.
+plugins {
+	id 'goggleshead.java-conventions'
+	id 'com.modrinth.minotaur'
+}
+
+def prop = { String name -> providers.gradleProperty(name).get() }
+
+base {
+	archivesName = "${prop('mod_id')}-${project.name}"
+}
+
+configurations {
+	commonJava {
+		canBeResolved = true
+		canBeConsumed = false
+	}
+	commonResources {
+		canBeResolved = true
+		canBeConsumed = false
+	}
+}
+
+dependencies {
+	compileOnly project(':common')
+	commonJava project(path: ':common', configuration: 'commonJava')
+	commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile) {
+	dependsOn configurations.commonJava
+	source configurations.commonJava
+}
+
+tasks.named('sourcesJar', Jar) {
+	dependsOn configurations.commonJava, configurations.commonResources
+	from configurations.commonJava
+	from configurations.commonResources
+}
+
+processResources {
+	def expandProps = [
+			version                      : project.version,
+			mod_id                       : prop('mod_id'),
+			mod_name                     : prop('mod_name'),
+			mod_author                   : prop('mod_author'),
+			java_version                 : prop('java_version'),
+			minecraft_version            : prop('minecraft_version'),
+			minecraft_version_range      : prop('minecraft_version_range'),
+			fabric_loader_version        : prop('fabric_loader_version'),
+			neoforge_version             : prop('neoforge_version'),
+			neoforge_loader_version_range: prop('neoforge_loader_version_range'),
+			midnightlib_min_version      : prop('midnightlib_min_version'),
+	]
+	inputs.properties expandProps
+	dependsOn configurations.commonResources
+	from configurations.commonResources
+	filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+		expand expandProps
+	}
+}
+
+// Publishing to Modrinth, one version per loader. Manual only:
+//   ./gradlew modrinth -Pmodrinth_debug=true      dry run, prints the versions, uploads nothing
+//   MODRINTH_TOKEN=... ./gradlew build modrinth   uploads the fabric and neoforge jars
+// Each loader module adds its `loaders` and `dependencies`.
+modrinth {
+	token = providers.environmentVariable('MODRINTH_TOKEN').orElse('')
+	projectId = prop('modrinth_project_id')
+	versionNumber = "${project.version}+${project.name}"
+	versionName = "${project.version} (${project.name == 'neoforge' ? 'NeoForge' : 'Fabric'})"
+	versionType = 'release'
+	uploadFile = tasks.named('jar')
+	gameVersions = [prop('minecraft_version')]
+	changelog = providers.environmentVariable('MODRINTH_CHANGELOG')
+			.orElse('See https://github.com/wlk/goggleshead/releases')
+	debugMode = providers.gradleProperty('modrinth_debug').map { it.toBoolean() }.orElse(false)
+}
+
+tasks.named('modrinth') {
+	notCompatibleWithConfigurationCache('Minotaur reads the project at execution time')
+	def dryRun = modrinth.debugMode
+	def token = modrinth.token
+	doFirst {
+		if (!dryRun.get() && token.get().isEmpty()) {
+			throw new GradleException('Set MODRINTH_TOKEN to upload, or add -Pmodrinth_debug=true for a dry run')
+		}
+	}
+}

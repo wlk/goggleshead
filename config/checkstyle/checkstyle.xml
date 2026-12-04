@@ -23,7 +23,7 @@
 
 	<!-- Test code may use literal numbers freely. -->
 	<module name="SuppressionSingleFilter">
-		<property name="files" value="[\\/]src[\\/](test|gametest)[\\/]"/>
+		<property name="files" value="[\\/]src[\\/](test|gametest|e2e)[\\/]"/>
 		<property name="checks" value="MagicNumber|MethodLength"/>
 	</module>
 

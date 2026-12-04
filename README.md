@@ -1,6 +1,6 @@
 # Goggles Head Tracking for Minecraft
 
-![Goggles Head Tracking: look around by turning your head. Fabric, NeoForge, Minecraft 26.3, any opentrack UDP tracker.](docs/images/promo.png)
+![Goggles Head Tracking: look around by turning your head, with any opentrack UDP tracker.](docs/images/promo.png)
 
 A client-side mod for **Minecraft Java Edition 26.3** on [Fabric](https://fabricmc.net/) and
 [NeoForge](https://neoforged.net/) that lets you look around by turning your head.

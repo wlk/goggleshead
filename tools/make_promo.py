@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the promo banner: a pixel-art landscape, the goggles block with its head axes, the title
-and the main features. 1280x640, the size GitHub uses for social previews.
+"""Draws the promo banner: a pixel-art landscape, the goggles block, the title and the main
+features. 1280x640, the size GitHub uses for social previews.
 
 Standard library only; reuses the icon art and PNG writer from make_icon.py.
 
@@ -9,7 +9,6 @@ Standard library only; reuses the icon art and PNG writer from make_icon.py.
 """
 
 import argparse
-import math
 import random
 from pathlib import Path
 
@@ -20,23 +19,16 @@ WIDTH, HEIGHT = 1280, 640
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "docs/images/promo.png"
 SEED = 263  # fixed so the banner is the same on every run
 
-TEXEL = 4  # pixel-art unit for terrain and arrows
+TEXEL = 4  # pixel-art unit for the terrain
 BLOCK = 32  # terrain block size
 GROUND_TOP = HEIGHT - 2 * BLOCK
-ICON_SCALE = 8  # the 32x32 icon becomes a 256x256 block
-ICON_X = 112
-ICON_SIZE = make_icon.GRID * ICON_SCALE
-# The icon has a transparent margin around the block; stand the block itself on the ground.
-BLOCK_LEFT = ICON_X + make_icon.BLOCK[0] * ICON_SCALE
-BLOCK_RIGHT = ICON_X + (make_icon.BLOCK[2] + 1) * ICON_SCALE
-ICON_Y = GROUND_TOP - (make_icon.BLOCK[3] + 1) * ICON_SCALE
-BLOCK_TOP = ICON_Y + make_icon.BLOCK[1] * ICON_SCALE
-AXIS_RADIUS = 190
-ARROW_WIDTH = 3 * TEXEL
-ARROW_HEAD = 8 * TEXEL
-OUTLINE_WIDTH = TEXEL
-LABEL_SCALE = 3
 TEXT_X = 480
+ICON_SCALE = 10  # the 32x32 icon becomes a 320x320 image
+# The icon has a transparent margin around the block: centre the block itself left of the text
+# and stand it on the ground.
+BLOCK_WIDTH = (make_icon.BLOCK[2] - make_icon.BLOCK[0] + 1) * ICON_SCALE
+ICON_X = (TEXT_X - BLOCK_WIDTH) // 2 - make_icon.BLOCK[0] * ICON_SCALE
+ICON_Y = GROUND_TOP - (make_icon.BLOCK[3] + 1) * ICON_SCALE
 
 SKY_TOP = (104, 160, 255)
 SKY_HORIZON = (196, 226, 255)
@@ -55,9 +47,6 @@ OUTLINE = (24, 24, 28)
 BUTTON = (112, 112, 116)
 BUTTON_LIGHT = (168, 168, 172)
 BUTTON_DARK = (60, 60, 64)
-YAW = (255, 96, 88)
-PITCH = (96, 230, 96)
-ROLL = (88, 176, 255)
 
 
 class Canvas:
@@ -157,82 +146,9 @@ def draw_button(canvas, text, x, y, scale):
     return width
 
 
-def snap(value):
-    """Rounds down to the texel grid, so arrows stay pixel art."""
-    return int(value) // TEXEL * TEXEL
-
-
-def texel_square(canvas, x, y, size, colour):
-    canvas.rect(snap(x - size / 2), snap(y - size / 2), size, size, colour)
-
-
-def arrow_head(canvas, tip, direction, size, colour):
-    """A filled triangle pointing along {@code direction}, rasterised on the texel grid."""
-    dx, dy = direction
-    px, py = -dy, dx
-    base = (tip[0] - dx * size, tip[1] - dy * size)
-    corners = [tip, (base[0] + px * size * 0.7, base[1] + py * size * 0.7),
-               (base[0] - px * size * 0.7, base[1] - py * size * 0.7)]
-    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
-    for y in range(int(min(ys)) // TEXEL * TEXEL, int(max(ys)) + TEXEL, TEXEL):
-        for x in range(int(min(xs)) // TEXEL * TEXEL, int(max(xs)) + TEXEL, TEXEL):
-            if inside_triangle((x + TEXEL / 2, y + TEXEL / 2), corners):
-                canvas.rect(x, y, TEXEL, TEXEL, colour)
-
-
-def inside_triangle(point, corners):
-    def side(a, b):
-        return (point[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (point[1] - b[1])
-
-    signs = [side(corners[i], corners[(i + 1) % 3]) for i in range(3)]
-    return all(s >= 0 for s in signs) or all(s <= 0 for s in signs)
-
-
-def ellipse_point(centre, radii, degrees):
-    angle = math.radians(degrees)
-    return centre[0] + radii[0] * math.cos(angle), centre[1] + radii[1] * math.sin(angle)
-
-
-def tangent(centre, radii, degrees, towards):
-    """Unit direction of the arc at {@code degrees}, pointing as the angle moves {@code towards}."""
-    angle = math.radians(degrees)
-    sign = 1 if towards > degrees else -1
-    dx, dy = -radii[0] * math.sin(angle) * sign, radii[1] * math.cos(angle) * sign
-    length = math.hypot(dx, dy)
-    return dx / length, dy / length
-
-
-def draw_arc_arrow(canvas, centre, radii, start, end, colour):
-    """A double-headed arc with a dark outline, from {@code start} to {@code end} degrees."""
-    for width, head, fill in [(ARROW_WIDTH + 2 * OUTLINE_WIDTH, ARROW_HEAD + 3 * OUTLINE_WIDTH, OUTLINE),
-                              (ARROW_WIDTH, ARROW_HEAD, colour)]:
-        steps = int(abs(end - start) * 3)
-        for i in range(steps + 1):
-            x, y = ellipse_point(centre, radii, start + (end - start) * i / steps)
-            texel_square(canvas, x, y, width, fill)
-        for at, away in [(start, end), (end, start)]:
-            direction = tangent(centre, radii, at, at - (away - at))
-            x, y = ellipse_point(centre, radii, at)
-            reach = ARROW_HEAD * 0.6 + (head - ARROW_HEAD) / 3  # the outline head pokes out evenly
-            arrow_head(canvas, (x + direction[0] * reach, y + direction[1] * reach), direction, head, fill)
-
-
 def draw_head(canvas):
-    """The goggles block on the ground with arrows for the three head axes it follows."""
-    centre = ((BLOCK_LEFT + BLOCK_RIGHT) / 2, (BLOCK_TOP + GROUND_TOP) / 2)
-    circle = (AXIS_RADIUS, AXIS_RADIUS)
+    """The goggles block, standing on the ground."""
     canvas.paste(make_icon.scaled(make_icon.draw(), ICON_SCALE), ICON_X, ICON_Y)
-    draw_arc_arrow(canvas, (centre[0], BLOCK_TOP + 8), (140, 40), 15, 165, YAW)
-    draw_arc_arrow(canvas, centre, circle, 240, 300, ROLL)
-    draw_arc_arrow(canvas, centre, circle, 158, 202, PITCH)
-    roll_top = int(centre[1]) - AXIS_RADIUS
-    draw_label(canvas, "ROLL", int(centre[0]) - pixel_font.text_width("ROLL", LABEL_SCALE) // 2, roll_top - 52, ROLL)
-    draw_label(canvas, "YAW", BLOCK_RIGHT + 12, BLOCK_TOP + 48, YAW)
-    draw_label(canvas, "PITCH", 16, int(centre[1]) - 144, PITCH)
-
-
-def draw_label(canvas, text, x, y, colour):
-    draw_text(canvas, text, x, y, LABEL_SCALE, colour, OUTLINE)
 
 
 def draw_copy(canvas):
@@ -240,11 +156,9 @@ def draw_copy(canvas):
     draw_text(canvas, "HEAD TRACKING", TEXT_X, 156, 10, title_colour, TITLE_DEPTH, depth=8)
     draw_text(canvas, "LOOK AROUND BY TURNING YOUR HEAD", TEXT_X, 264, 4, TEXT, TEXT_SHADOW)
     draw_text(canvas, "ANY OPENTRACK UDP TRACKER: FPV GOGGLES, WEBCAM, PHONE", TEXT_X, 316, 2, TEXT, TEXT_SHADOW)
-    rows = [["FABRIC", "NEOFORGE", "MINECRAFT 26.3"], ["PLAYER + CAMERA MODES", "PER-AXIS LIMITS"]]
-    for index, labels in enumerate(rows):
-        x = TEXT_X
-        for label in labels:
-            x += draw_button(canvas, label, x, 368 + index * 64, 3) + 20
+    x = TEXT_X
+    for label in ["PLAYER + CAMERA MODES", "PER-AXIS LIMITS"]:
+        x += draw_button(canvas, label, x, 368, 3) + 20
 
 
 def draw():

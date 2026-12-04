@@ -1,22 +1,37 @@
 # Goggles Head Tracking for Minecraft
 
-A client-side [Fabric](https://fabricmc.net/) mod for **Minecraft Java Edition 26.3**. It lets you
-look around in Minecraft by turning your head while you wear **DJI Goggles 3** connected to your
-computer with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link).
+A client-side [Fabric](https://fabricmc.net/) mod for **Minecraft Java Edition 26.3** that lets
+you look around by turning your head.
 
-shramko-goggles-link mirrors your screen into the goggles over USB and sends the goggles' head
-orientation back to the computer as [opentrack](https://github.com/opentrack/opentrack) UDP packets
-on `127.0.0.1:4242`. This mod listens on that port and turns the player's view (or only the
-camera) by the same amount your head turns.
+It works with **any head tracker that speaks the [opentrack](https://github.com/opentrack/opentrack)
+"UDP over network" protocol**: FPV or VR goggles with head tracking, opentrack itself (webcam face
+tracking, IMU sensors, phone apps, ...), or any program that sends opentrack UDP packets. DJI
+Goggles 3 are one example; nothing in the mod is specific to them.
+
+## Supported trackers
+
+The mod listens for opentrack UDP packets on `127.0.0.1:4242` (opentrack's default; the address
+and port can be changed in the settings) and turns the player's view, or only the camera, by the
+same amount your head turns. Each packet is 48 bytes: six little-endian doubles `x, y, z, yaw,
+pitch, roll` with angles in degrees. Only the orientation is used; position values are ignored.
+
+| Tracker | Setup |
+|---|---|
+| **Any opentrack-compatible tracker** | Send opentrack UDP to `127.0.0.1:4242`, or set the mod's port to where your tracker sends. |
+| [opentrack](https://github.com/opentrack/opentrack) (any input: webcam face tracking, IMU, phone, ...) | Output *UDP over network*, remote IP `127.0.0.1`, port `4242`. |
+| **Example: DJI Goggles 3** with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Nothing to configure: it mirrors your screen into the goggles over USB and sends the goggles' head orientation to `127.0.0.1:4242`. |
 
 ```
-DJI Goggles 3 --USB--> shramko-goggles-link --UDP 127.0.0.1:4242 (opentrack)--> Minecraft + this mod
-      ^                         |
-      +------ screen mirror ----+
+head tracker --UDP 127.0.0.1:4242 (opentrack protocol)--> Minecraft + this mod
+
+e.g. DJI Goggles 3 --USB--> shramko-goggles-link --UDP 127.0.0.1:4242--> Minecraft + this mod
+           ^                         |
+           +------ screen mirror ----+
 ```
 
-No goggles-side changes and no opentrack installation are needed. How the data is produced is
-documented in detail in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+No opentrack installation is needed when your tracker already sends opentrack UDP. How
+shramko-goggles-link produces the data for DJI Goggles 3 is documented in detail in
+[docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Features
 
@@ -31,8 +46,8 @@ documented in detail in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 - **Settings screen** (MidnightLib), reachable from [Mod Menu](https://modrinth.com/mod/modmenu),
   the *Mods* button of MidnightLib in *Options*, or a key. Changes apply immediately, including
   the UDP port.
-- Smooth at any frame rate: the pose is applied every rendered frame (the goggles send 100 Hz),
-  with optional frame-rate independent smoothing.
+- Smooth at any frame rate: the pose is applied every rendered frame (whatever rate the tracker
+  sends; DJI Goggles 3 send 100 Hz), with optional frame-rate independent smoothing.
 - **Recentre** key: whatever direction you face becomes "straight ahead"; the view does not jump.
 - Full turns on a swivel chair keep turning the player instead of snapping back at 180 degrees.
 - Looking further up or down than Minecraft's 90 degree limit does not shift your view: when your
@@ -50,10 +65,7 @@ documented in detail in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 | [MidnightLib](https://modrinth.com/mod/midnightlib) | 1.10.0 or newer for 26.3 (stores the config and draws the settings screen) |
 | [Mod Menu](https://modrinth.com/mod/modmenu) | optional: adds a *Configure* button to the mod list |
 | Java | 25 (bundled with the official launcher for Minecraft 26.x) |
-| Goggles | DJI Goggles 3 streaming with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) (Windows installer, or its macOS / Linux ports). Its launchers always enable head tracking. |
-
-Any other program that sends opentrack "UDP over network" packets (opentrack itself, phone
-trackers, ...) works too.
+| Head tracker | Anything that sends opentrack UDP packets, see [Supported trackers](#supported-trackers). For example DJI Goggles 3 with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) (Windows installer, or its macOS / Linux ports; its launchers always enable head tracking). |
 
 ## Install
 
@@ -70,7 +82,8 @@ trackers, ...) works too.
 
 ## Use
 
-1. Connect the goggles and start shramko-goggles-link so your screen shows in the goggles.
+1. Start your head tracker so it sends opentrack UDP (for DJI Goggles 3: connect the goggles and
+   start shramko-goggles-link so your screen shows in the goggles).
 2. Start Minecraft and join a world.
 3. Look straight at the screen and press **R** (recentre). Turn your head: the view follows.
 
@@ -83,9 +96,9 @@ trackers, ...) works too.
 
 All keys can be changed in *Options → Controls → Key Binds → Goggles Head Tracking*. Each key
 shows a status line above the hotbar, for example `Head tracking: ON (UDP 127.0.0.1:4242)` or
-`waiting for goggles` when no packets arrive.
+`waiting for head tracking data` when no packets arrive.
 
-### Try it without goggles
+### Try it without a tracker
 
 ```bash
 python3 tools/fake_goggles.py                       # slow left-right head sweep at 100 Hz
@@ -94,7 +107,8 @@ python3 tools/fake_goggles.py --pattern roll        # tilt (set Roll > Tilt driv
 python3 tools/fake_goggles.py --pattern still --yaw 30 --pitch 10
 ```
 
-It sends exactly the packets shramko-goggles-link sends. Python 3.9+, standard library only.
+It sends standard opentrack UDP packets, exactly like shramko-goggles-link does. Python 3.9+,
+standard library only.
 
 ## Configuration
 
@@ -114,7 +128,7 @@ all is first copied to `goggleshead.json.bak`, so hand edits are never lost.
 | `enabled` | `true` | | Head tracking on/off (also the `H` key) |
 | `mode` | `PLAYER` | `PLAYER`, `CAMERA` | See [Features](#features) |
 | `bindAddress` | `127.0.0.1` | IP address | Address to listen on (IP only, no host names). Keep loopback: any other address lets every device on your network move your view, and is logged as a warning. |
-| `port` | `4242` | 1-65535 | UDP port (shramko-goggles-link's `--opentrack-port`) |
+| `port` | `4242` | 1-65535 | UDP port your tracker sends to (opentrack's default is 4242; shramko-goggles-link: `--opentrack-port`) |
 | `smoothingMs` | `10` | 0-1000 | Smoothing time constant; `0` = raw (lowest latency), higher = steadier but laggier |
 | `timeoutMs` | `500` | 50-60000 | Stop applying the pose after this long without packets |
 
@@ -129,8 +143,9 @@ all is first copied to `goggleshead.json.bak`, so hand edits are never lost.
 
 ### Checking axis directions
 
-shramko-goggles-link documents yaw > 0 = right, pitch > 0 = up, roll > 0 = right shoulder, but
-marks these signs as not yet verified on real goggles. To check yours, close Minecraft and run:
+The mod expects opentrack's convention: yaw > 0 = right, pitch > 0 = up, roll > 0 = right
+shoulder. Trackers differ (shramko-goggles-link, for example, marks its signs as not yet verified
+on real DJI Goggles 3). To check yours, close Minecraft and run:
 
 ```bash
 python3 tools/pose_monitor.py
@@ -150,8 +165,8 @@ and set the port to 4243 in the settings.
 | Status message / symptom | Cause and fix |
 |---|---|
 | `cannot listen (... Address already in use)` | Another program owns the port, usually opentrack or `tools/pose_monitor.py`. Close it, or change the port (see chaining above). |
-| `waiting for goggles on UDP 127.0.0.1:4242` | No packets. Check that shramko-goggles-link is streaming; run `tools/pose_monitor.py` with Minecraft closed to see whether packets arrive. |
-| View drifts slowly | The goggles' IMU drifts. Press `R` to recentre. |
+| `waiting for head tracking data on UDP 127.0.0.1:4242` | No packets. Check that your tracker is running and sends opentrack UDP to this address and port (for DJI Goggles 3: that shramko-goggles-link is streaming); run `tools/pose_monitor.py` with Minecraft closed to see whether packets arrive. |
+| View drifts slowly | IMU trackers (such as goggles) drift. Press `R` to recentre. |
 | View moves the wrong way | Switch on *Invert* for that axis in the settings. |
 | Turning your head moves the wrong axis | Change *driven by* in the axis tabs (for example yaw driven by head roll). |
 | View jitters | Raise `smoothingMs` (e.g. 25). |
@@ -212,7 +227,7 @@ src/main/java/dev/langiewicz/goggleshead/
 src/test/        JUnit tests for core/
 src/gametest/    Fabric client game test (end-to-end in a real client)
 tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets)
-docs/PROTOCOL.md What shramko-goggles-link sends and where it comes from
+docs/PROTOCOL.md The opentrack UDP format, and how shramko-goggles-link produces it for DJI Goggles 3
 config/          Checkstyle, PMD and SpotBugs rules
 ```
 
@@ -241,14 +256,14 @@ whole chain after an update.
 
 ## Limitations
 
-- Orientation only: the goggles do not report head position, so there is no lean/parallax.
+- Orientation only: position values in the packets are ignored, so there is no lean/parallax.
 - Roll and camera-mode offsets apply in first person; third person uses the player's rotation.
 - Yaw limits narrower than the full circle measure the head from the centre, so they stop full
   swivel-chair turns.
-- The goggles' yaw drifts slowly; recentre with `R` when needed.
+- IMU trackers (such as goggles) drift slowly in yaw; recentre with `R` when needed.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with DJI, Mojang/Microsoft, or the
-shramko-goggles-link project (AGPL-3.0); this mod contains no code from it and only reads the
-UDP packets it publishes.
+MIT, see [LICENSE](LICENSE). Not affiliated with DJI, opentrack, Mojang/Microsoft, or the
+shramko-goggles-link project (AGPL-3.0); this mod contains no code from them and only reads the
+opentrack UDP packets trackers publish.

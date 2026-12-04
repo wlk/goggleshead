@@ -1,8 +1,11 @@
 # How shramko-goggles-link publishes head tracking
 
-This mod does not talk to the goggles. It consumes the head pose that
+The mod accepts the generic [opentrack](https://github.com/opentrack/opentrack) "UDP over network"
+format from any tracker (the packet layout is in *Stage 2* below; the README lists
+supported trackers). This page covers one example in depth: DJI Goggles 3. The mod does not talk to
+the goggles; it consumes the head pose that
 [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) already forwards for
-[opentrack](https://github.com/opentrack/opentrack). This page records what that tool sends, with
+opentrack. This page records what that tool sends, with
 the source lines it was read from (upstream commit `82e70b0`, 2026-12-04), so the mod can be
 checked against it when upstream changes.
 

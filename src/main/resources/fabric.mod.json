@@ -3,7 +3,7 @@
 	"id": "goggleshead",
 	"version": "${version}",
 	"name": "Goggles Head Tracking",
-	"description": "Look around in Minecraft by turning your head: reads DJI Goggles 3 head tracking published by shramko-goggles-link (opentrack UDP, port 4242).",
+	"description": "Look around in Minecraft by turning your head. Works with any head tracker that sends opentrack UDP (port 4242 by default), for example DJI Goggles 3 with shramko-goggles-link.",
 	"authors": [
 		"Wojciech Langiewicz"
 	],

@@ -2,8 +2,8 @@ package dev.langiewicz.goggleshead.core;
 
 /**
  * Camera angles in Minecraft's convention (degrees; pitch &gt; 0 looks down). Both loaders compute
- * the first-person camera with {@link #plus}: Fabric in a camera mixin, NeoForge in its camera
- * angles event.
+ * the first-person camera with {@link #plus}, from a camera mixin at the tail of
+ * {@code Camera.alignWithEntity} (NeoForge's camera angles event misses the minecart and bed paths).
  */
 public record ViewAngles(float yaw, float pitch, float roll) {
 

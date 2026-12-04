@@ -55,14 +55,21 @@ final class NeoForgeGameDriver implements GameDriver {
 		}
 	}
 
+	/** Fails once no tick arrives for {@link #CLIENT_TIMEOUT_SECONDS}, however many ticks are awaited. */
 	@Override
 	public void waitTicks(int count) {
-		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CLIENT_TIMEOUT_SECONDS) * Math.max(1, count);
+		long stallLimit = TimeUnit.SECONDS.toNanos(CLIENT_TIMEOUT_SECONDS);
 		synchronized (tickLock) {
 			long target = ticks + count;
+			long lastSeen = ticks;
+			long deadline = System.nanoTime() + stallLimit;
 			while (ticks < target) {
+				if (ticks != lastSeen) {
+					lastSeen = ticks;
+					deadline = System.nanoTime() + stallLimit;
+				}
 				if (System.nanoTime() > deadline) {
-					throw new AssertionError("the client stopped ticking");
+					throw new AssertionError("the client stopped ticking (none for " + CLIENT_TIMEOUT_SECONDS + " s)");
 				}
 				try {
 					tickLock.wait(TimeUnit.SECONDS.toMillis(1));

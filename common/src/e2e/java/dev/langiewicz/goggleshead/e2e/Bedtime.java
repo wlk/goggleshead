@@ -40,12 +40,29 @@ final class Bedtime implements AutoCloseable {
 		this.head = foot.relative(BED_FACING);
 	}
 
-	/** Places a bed next to the player, sets the time to midnight and lies the player down in it. */
+	/**
+	 * Places a bed next to the player, sets the time to midnight and lies the player down in it. If
+	 * lying down fails, the bed, the time and the game rule are put back before the failure is rethrown.
+	 */
 	static Bedtime goToBed(GameDriver driver, GameDriver.World world) {
 		Bedtime bedtime = driver.computeOnClient(minecraft -> new Bedtime(driver, world,
 				minecraft.player.getUUID(), minecraft.player.blockPosition().east(BED_DISTANCE)));
-		bedtime.lieDown();
+		try {
+			bedtime.lieDown();
+		} catch (RuntimeException | AssertionError failure) {
+			bedtime.closeAfter(failure);
+			throw failure;
+		}
 		return bedtime;
+	}
+
+	/** Cleans up after a failed {@link #lieDown}, keeping that failure as the one reported. */
+	private void closeAfter(Throwable failure) {
+		try {
+			close();
+		} catch (RuntimeException | AssertionError cleanup) {
+			failure.addSuppressed(cleanup);
+		}
 	}
 
 	private void lieDown() {

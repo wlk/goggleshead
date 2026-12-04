@@ -1,6 +1,7 @@
 package dev.langiewicz.goggleshead.client;
 
 import dev.langiewicz.goggleshead.core.HeadTrackingConfig;
+import dev.langiewicz.goggleshead.core.ReceiverStatus;
 import dev.langiewicz.goggleshead.core.TrackingStatus;
 import dev.langiewicz.goggleshead.core.UdpPoseReceiver;
 import dev.langiewicz.goggleshead.core.ViewAngles;
@@ -49,9 +50,18 @@ public final class GogglesHead {
 	private static void logListener(HeadTrackingController current, String event) {
 		HeadTrackingConfig config = current.config();
 		current.receiver().ifPresentOrElse(
-				receiver -> LOG.info("{}: mode={}, listening on {}:{} ({})", event, config.mode(),
-						config.bindAddress(), config.port(), receiver.status().detail()),
+				receiver -> logReceiver(event, config, receiver.status()),
 				() -> LOG.info("{}: the mod is switched off in its settings, nothing is changed in the game", event));
+	}
+
+	private static void logReceiver(String event, HeadTrackingConfig config, ReceiverStatus status) {
+		if (status.state() == ReceiverStatus.State.LISTENING) {
+			LOG.info("{}: mode={}, listening on {}:{} ({})", event, config.mode(),
+					config.bindAddress(), config.port(), status.detail());
+		} else {
+			LOG.warn("{}: mode={}, NOT listening on {}:{} ({})", event, config.mode(),
+					config.bindAddress(), config.port(), status.detail());
+		}
 	}
 
 	private static void install(HeadTrackingController created, KeyBindings keyBindings) {

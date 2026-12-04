@@ -101,8 +101,9 @@ public final class HeadTrackingController {
 	/**
 	 * Applies a saved config. Switching the mod off closes the UDP listener; switching it on,
 	 * changing the address or port, or saving while the listener is not listening (typically
-	 * opentrack held the port and has been closed since) (re)starts it. The view is recentred when
-	 * anything but the tracking on/off switch changed (the mapping may differ).
+	 * opentrack held the port and has been closed since) (re)starts it. Flipping only the tracking
+	 * on/off switch (the H key) never restarts it, so each press does not rebind a taken port. The
+	 * view is recentred when anything but that switch changed (the mapping may differ).
 	 *
 	 * @return true if the UDP listener was started, restarted or closed
 	 */
@@ -116,7 +117,8 @@ public final class HeadTrackingController {
 			state = PoseProcessor.recentre(state);
 		}
 		UdpPoseReceiver current = receiver;
-		if (current != null && previous.sameListener(updated) && isListening(current)) {
+		if (current != null && previous.sameListener(updated)
+				&& (isListening(current) || onlyTrackingToggled(previous, updated))) {
 			return false;
 		}
 		if (current != null) {
@@ -168,6 +170,11 @@ public final class HeadTrackingController {
 
 	private static boolean isListening(UdpPoseReceiver listener) {
 		return listener.status().state() == ReceiverStatus.State.LISTENING;
+	}
+
+	/** True when the tracking on/off switch flipped and nothing else changed. */
+	private static boolean onlyTrackingToggled(HeadTrackingConfig previous, HeadTrackingConfig updated) {
+		return previous.enabled() != updated.enabled() && previous.withEnabled(updated.enabled()).equals(updated);
 	}
 
 	private static boolean isPlaying(Minecraft minecraft) {

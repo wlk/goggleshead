@@ -118,6 +118,22 @@ class HeadTrackingControllerTest {
 	}
 
 	@Test
+	void togglingTrackingDoesNotRetryAListenerThatCouldNotBind() throws IOException {
+		try (DatagramSocket opentrack = new DatagramSocket(new InetSocketAddress(LOOPBACK, ANY_FREE_PORT))) {
+			HeadTrackingConfig config = ON.toBuilder().port(opentrack.getLocalPort()).build();
+			HeadTrackingController controller =
+					new HeadTrackingController(config, receiversOnTheConfiguredPort, System::nanoTime);
+
+			// The tracking key (H) saves the same settings with tracking flipped; it must not rebind each time.
+			boolean changed = controller.applyConfig(config.withEnabled(!config.enabled()));
+
+			assertFalse(changed);
+			assertEquals(1, started.size());
+			assertEquals(ReceiverStatus.State.FAILED, controller.receiver().orElseThrow().status().state());
+		}
+	}
+
+	@Test
 	void unchangedListenerIsKept() {
 		HeadTrackingController controller = new HeadTrackingController(ON, receivers, System::nanoTime);
 

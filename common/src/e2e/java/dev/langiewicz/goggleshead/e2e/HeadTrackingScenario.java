@@ -23,6 +23,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,6 +51,7 @@ public final class HeadTrackingScenario {
 	private static final int TAB_SETTLE_TICKS = 3;
 	private static final String POLISH = "pl_pl";
 	private static final String GENERAL_TAB = GogglesHead.MOD_ID + ".midnightconfig.category.general";
+	private static final String RELOADED_WITH_PROBLEMS = GogglesHead.MOD_ID + ".message.reloaded_with_problems";
 
 	private final GameDriver driver;
 	private final UnaryOperator<Screen> settingsFromModList;
@@ -221,14 +224,16 @@ public final class HeadTrackingScenario {
 		String broken = "{ \"port\": 4242, not json";
 		try {
 			Files.writeString(file, broken);
-			String message = driver.computeOnClient(minecraft -> GogglesHead.reloadConfig().getString());
+			Component message = driver.computeOnClient(minecraft -> GogglesHead.reloadConfig());
 			if (!broken.equals(Files.readString(backup)) || !Files.readString(file).contains("\"port\": 4242")) {
 				throw new AssertionError("unreadable config was not backed up and rewritten");
 			}
-			if (!message.contains("warning")) {
+			// Compare the key, not the text: the game may run in any language.
+			if (!(message.getContents() instanceof TranslatableContents reported)
+					|| !RELOADED_WITH_PROBLEMS.equals(reported.getKey())) {
 				throw new AssertionError("reload did not report the unreadable file: " + message);
 			}
-			LOG.info("OK unreadable config backed up to {} ({})", backup.getFileName(), message);
+			LOG.info("OK unreadable config backed up to {} ({})", backup.getFileName(), reported.getKey());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

@@ -1,9 +1,12 @@
 // Loader plugins are declared once here so that every module uses the same plugin classloader.
+// Versions: gradle/libs.versions.toml
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
-	id 'net.neoforged.moddev' version "${moddevgradle_version}" apply false
-	id 'info.solidsoft.pitest' version "${pitest_plugin_version}" apply false
-	id 'com.diffplug.spotless' version "${spotless_plugin_version}"
+	alias(libs.plugins.fabric.loom) apply false
+	alias(libs.plugins.moddevgradle) apply false
+	alias(libs.plugins.pitest) apply false
+	alias(libs.plugins.spotless)
+	// `./gradlew dependencyUpdates`: report of outdated dependencies, plugins and Gradle
+	id 'goggleshead.dependency-updates'
 }
 
 // Spotless downloads its formatters (removeUnusedImports uses google-java-format).
@@ -22,7 +25,8 @@ spotless {
 	}
 	format 'misc', {
 		target '*.gradle', '*/*.gradle', 'build-logic/src/**/*.gradle', '*.md', '*.properties', '.gitignore',
-				'docs/**/*.md', '*/src/**/*.json', '*/src/**/*.toml', 'config/**/*.xml'
+				'docs/**/*.md', '*/src/**/*.json', '*/src/**/*.toml', 'config/**/*.xml', 'gradle/*.toml',
+				'.github/**/*.yml'
 		trimTrailingWhitespace()
 		endWithNewline()
 	}

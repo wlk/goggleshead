@@ -8,8 +8,6 @@ plugins {
 	id 'info.solidsoft.pitest'
 }
 
-def prop = { String name -> providers.gradleProperty(name).get() }
-
 repositories {
 	exclusiveContent {
 		forRepository {
@@ -25,20 +23,20 @@ repositories {
 }
 
 neoForge {
-	neoFormVersion = prop('neoform_version')
+	neoFormVersion = libs.versions.neoform.get()
 	// Tests use SLF4J and, for the MidnightLib config class, Minecraft classes.
 	addModdingDependenciesTo sourceSets.test
 }
 
 dependencies {
-	compileOnly "net.fabricmc:sponge-mixin:${prop('sponge_mixin_version')}"
+	compileOnly libs.sponge.mixin
 	// Same MidnightConfig API in both loader builds of MidnightLib; the loader modules ship their own.
-	compileOnly "maven.modrinth:midnightlib:${prop('midnightlib_version')}-fabric"
+	compileOnly "maven.modrinth:midnightlib:${libs.versions.midnightlib.get()}-fabric"
 
-	testImplementation "maven.modrinth:midnightlib:${prop('midnightlib_version')}-fabric"
-	testImplementation platform("org.junit:junit-bom:${prop('junit_version')}")
-	testImplementation 'org.junit.jupiter:junit-jupiter'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation "maven.modrinth:midnightlib:${libs.versions.midnightlib.get()}-fabric"
+	testImplementation platform(libs.junit.bom)
+	testImplementation libs.junit.jupiter
+	testRuntimeOnly libs.junit.platform.launcher
 }
 
 // Sources and resources handed to the loader modules (see goggleshead.loader-conventions).
@@ -70,7 +68,7 @@ test {
 }
 
 jacoco {
-	toolVersion = prop('jacoco_version')
+	toolVersion = libs.versions.jacoco.get()
 }
 
 jacocoTestReport {
@@ -104,8 +102,8 @@ jacocoTestCoverageVerification {
 check.dependsOn jacocoTestCoverageVerification
 
 pitest {
-	pitestVersion = prop('pitest_version')
-	junit5PluginVersion = prop('pitest_junit5_plugin_version')
+	pitestVersion = libs.versions.pitest.asProvider().get()
+	junit5PluginVersion = libs.versions.pitest.junit5.plugin.get()
 	targetClasses = ['dev.langiewicz.goggleshead.core.*']
 	targetTests = ['dev.langiewicz.goggleshead.core.*']
 	threads = Runtime.runtime.availableProcessors()

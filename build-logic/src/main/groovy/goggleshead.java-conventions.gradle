@@ -9,6 +9,9 @@ plugins {
 }
 
 def prop = { String name -> providers.gradleProperty(name).get() }
+// gradle/libs.versions.toml (convention plugins have no type-safe `libs` accessor)
+def libs = versionCatalogs.named('libs')
+def catalogVersion = { String alias -> libs.findVersion(alias).get().requiredVersion }
 
 group = prop('group')
 version = prop('version')
@@ -35,7 +38,7 @@ java {
 }
 
 dependencies {
-	errorprone "com.google.errorprone:error_prone_core:${prop('errorprone_version')}"
+	errorprone libs.findLibrary('errorprone-core').get()
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -57,20 +60,20 @@ tasks.withType(Jar).configureEach {
 }
 
 checkstyle {
-	toolVersion = prop('checkstyle_version')
+	toolVersion = catalogVersion('checkstyle')
 	configDirectory = rootProject.file('config/checkstyle')
 	maxWarnings = 0
 }
 
 pmd {
-	toolVersion = prop('pmd_version')
+	toolVersion = catalogVersion('pmd')
 	ruleSetFiles = rootProject.files('config/pmd/ruleset.xml')
 	ruleSets = []
 	consoleOutput = true
 }
 
 spotbugs {
-	toolVersion = prop('spotbugs_version')
+	toolVersion = catalogVersion('spotbugs')
 	excludeFilter = rootProject.file('config/spotbugs/exclude.xml')
 	effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
 	reportLevel = com.github.spotbugs.snom.Confidence.valueOf('LOW')

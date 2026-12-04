@@ -7,14 +7,15 @@ repositories {
 	mavenCentral()
 }
 
-// Tool versions live in the main build's gradle.properties.
-def versions = new Properties()
-file('../gradle.properties').withInputStream { versions.load(it) }
-
-def plugin = { String id, String versionKey -> "${id}:${id}.gradle.plugin:${versions.getProperty(versionKey)}" }
+// The convention plugins apply these plugins by ID; their versions come from gradle/libs.versions.toml.
+def pluginArtifact = { plugin ->
+	def p = plugin.get()
+	"${p.pluginId}:${p.pluginId}.gradle.plugin:${p.version.requiredVersion}"
+}
 
 dependencies {
-	implementation plugin('com.github.spotbugs', 'spotbugs_plugin_version')
-	implementation plugin('net.ltgt.errorprone', 'errorprone_plugin_version')
-	implementation plugin('com.modrinth.minotaur', 'minotaur_version')
+	implementation pluginArtifact(libs.plugins.spotbugs)
+	implementation pluginArtifact(libs.plugins.errorprone)
+	implementation pluginArtifact(libs.plugins.minotaur)
+	implementation pluginArtifact(libs.plugins.gradle.versions)
 }

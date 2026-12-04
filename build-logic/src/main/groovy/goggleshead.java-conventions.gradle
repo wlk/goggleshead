@@ -1,0 +1,90 @@
+// Conventions for every module: Java 25, Modrinth-only mod dependencies, strict compilation
+// (Error Prone, warnings are errors) and static analysis (Checkstyle, PMD, SpotBugs).
+plugins {
+	id 'java'
+	id 'checkstyle'
+	id 'pmd'
+	id 'com.github.spotbugs'
+	id 'net.ltgt.errorprone'
+}
+
+def prop = { String name -> providers.gradleProperty(name).get() }
+
+group = prop('group')
+version = prop('version')
+
+// Third-party mods come only from Modrinth (the mod is published there too).
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+	mavenCentral()
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(prop('java_version'))
+	withSourcesJar()
+}
+
+dependencies {
+	errorprone "com.google.errorprone:error_prone_core:${prop('errorprone_version')}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = prop('java_version').toInteger()
+	options.encoding = 'UTF-8'
+	options.compilerArgs += ['-Xlint:all,-processing,-serial,-classfile', '-Werror']
+	options.errorprone {
+		disableWarningsInGeneratedCode = true
+		// Mixin targets are Minecraft classes; Error Prone cannot see that @Shadow fields are written by the game.
+		excludedPaths = '.*/mixin/.*'
+	}
+}
+
+def modId = prop('mod_id')
+tasks.withType(Jar).configureEach {
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_${modId}" }
+	}
+}
+
+checkstyle {
+	toolVersion = prop('checkstyle_version')
+	configDirectory = rootProject.file('config/checkstyle')
+	maxWarnings = 0
+}
+
+pmd {
+	toolVersion = prop('pmd_version')
+	ruleSetFiles = rootProject.files('config/pmd/ruleset.xml')
+	ruleSets = []
+	consoleOutput = true
+}
+
+spotbugs {
+	toolVersion = prop('spotbugs_version')
+	excludeFilter = rootProject.file('config/spotbugs/exclude.xml')
+	effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+	reportLevel = com.github.spotbugs.snom.Confidence.valueOf('LOW')
+}
+
+// Tests are allowed to be repetitive and assert-heavy; the bug finders target production code.
+tasks.withType(Pmd).matching { it.name != 'pmdMain' }.configureEach { enabled = false }
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+	enabled = name == 'spotbugsMain'
+	reports {
+		html.required = true
+	}
+}
+// Mixin handlers look unused to PMD (Mixin calls them) and must use the "modid$name" naming scheme.
+tasks.named('pmdMain', Pmd) {
+	exclude '**/mixin/**'
+}

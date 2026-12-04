@@ -1,0 +1,117 @@
+// Loader-independent code, compiled against vanilla Minecraft (NeoForm, Mojang names). Fabric and
+// NeoForge compile these sources into their own jars, so only APIs present on both may be used
+// here: vanilla Minecraft, Mixin and MidnightLib.
+plugins {
+	id 'goggleshead.java-conventions'
+	id 'net.neoforged.moddev'
+	id 'jacoco'
+	id 'info.solidsoft.pitest'
+}
+
+def prop = { String name -> providers.gradleProperty(name).get() }
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Fabric'
+				url = 'https://maven.fabricmc.net/'
+			}
+		}
+		filter {
+			includeGroup 'net.fabricmc'
+		}
+	}
+}
+
+neoForge {
+	neoFormVersion = prop('neoform_version')
+	// Tests use SLF4J and, for the MidnightLib config class, Minecraft classes.
+	addModdingDependenciesTo sourceSets.test
+}
+
+dependencies {
+	compileOnly "net.fabricmc:sponge-mixin:${prop('sponge_mixin_version')}"
+	// Same MidnightConfig API in both loader builds of MidnightLib; the loader modules ship their own.
+	compileOnly "maven.modrinth:midnightlib:${prop('midnightlib_version')}-fabric"
+
+	testImplementation "maven.modrinth:midnightlib:${prop('midnightlib_version')}-fabric"
+	testImplementation platform("org.junit:junit-bom:${prop('junit_version')}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Sources and resources handed to the loader modules (see goggleshead.loader-conventions).
+configurations {
+	commonJava {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+	commonResources {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+}
+
+artifacts {
+	commonJava sourceSets.main.java.sourceDirectories.singleFile
+	commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}
+
+// ---------------------------------------------------------------------------
+// Tests, coverage and mutation testing of the Minecraft-independent core
+// ---------------------------------------------------------------------------
+
+def corePackage = 'dev/langiewicz/goggleshead/core/**'
+
+test {
+	useJUnitPlatform()
+	finalizedBy jacocoTestReport
+}
+
+jacoco {
+	toolVersion = prop('jacoco_version')
+}
+
+jacocoTestReport {
+	dependsOn test
+	classDirectories.setFrom(files(sourceSets.main.output.classesDirs.collect {
+		fileTree(dir: it, include: corePackage)
+	}))
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
+jacocoTestCoverageVerification {
+	dependsOn test
+	classDirectories.setFrom(jacocoTestReport.classDirectories)
+	violationRules {
+		rule {
+			limit {
+				counter = 'LINE'
+				minimum = 0.80
+			}
+			limit {
+				counter = 'BRANCH'
+				minimum = 0.80
+			}
+		}
+	}
+}
+
+check.dependsOn jacocoTestCoverageVerification
+
+pitest {
+	pitestVersion = prop('pitest_version')
+	junit5PluginVersion = prop('pitest_junit5_plugin_version')
+	targetClasses = ['dev.langiewicz.goggleshead.core.*']
+	targetTests = ['dev.langiewicz.goggleshead.core.*']
+	threads = Runtime.runtime.availableProcessors()
+	outputFormats = ['HTML', 'XML']
+	timestampedReports = false
+	mutationThreshold = 90
+	coverageThreshold = 80
+	timeoutConstInMillis = 4000
+}

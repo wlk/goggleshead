@@ -1,6 +1,9 @@
 name: build
 on: [pull_request, push]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -13,16 +16,23 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build, test and static analysis
-        run: ./gradlew build
+        run: ./gradlew build :fabric:compileGametestJava :neoforge:compileE2eJava
       - name: Mutation testing
-        run: ./gradlew pitest
-      - name: End-to-end test in a real client
-        run: xvfb-run --auto-servernum ./gradlew runClientGameTest
+        run: ./gradlew :common:pitest
+      - name: End-to-end test in a real Fabric client
+        timeout-minutes: 15
+        run: xvfb-run --auto-servernum ./gradlew :fabric:runClientGameTest
+      - name: End-to-end test in a real NeoForge client
+        timeout-minutes: 15
+        run: xvfb-run --auto-servernum ./gradlew :neoforge:runE2e
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reports
           path: |
-            build/libs/
-            build/reports/
-            build/run/clientGameTest/screenshots/
+            */build/libs/
+            */build/reports/
+            fabric/build/run/clientGameTest/screenshots/
+            fabric/build/run/clientGameTest/logs/latest.log
+            neoforge/run/e2e/screenshots/
+            neoforge/run/e2e/logs/latest.log

@@ -1,0 +1,59 @@
+plugins {
+	id 'goggleshead.loader-conventions'
+	id 'net.neoforged.moddev'
+}
+
+def prop = { String name -> providers.gradleProperty(name).get() }
+
+// End-to-end test mod (src/e2e) running the scenario shared with Fabric (common/src/e2e). Run it
+// explicitly with `./gradlew :neoforge:runE2e`: it opens a game window, so it is not part of `check`.
+sourceSets {
+	e2e {
+		java.srcDir rootProject.file('common/src/e2e/java')
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
+	}
+}
+
+configurations {
+	e2eImplementation.extendsFrom implementation
+	e2eRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+	version = prop('neoforge_version')
+	addModdingDependenciesTo sourceSets.e2e
+	mods {
+		goggleshead {
+			sourceSet sourceSets.main
+		}
+		goggleshead_e2e {
+			sourceSet sourceSets.e2e
+		}
+	}
+	runs {
+		client {
+			client()
+			gameDirectory = file('run/client')
+			loadedMods = [mods.goggleshead]
+		}
+		e2e {
+			client()
+			sourceSet = sourceSets.e2e
+			gameDirectory = file('run/e2e')
+			loadedMods = [mods.goggleshead, mods.goggleshead_e2e]
+		}
+	}
+}
+
+dependencies {
+	// Required at runtime: config storage and the generated settings screen.
+	implementation "maven.modrinth:midnightlib:${prop('midnightlib_version')}-neoforge"
+}
+
+modrinth {
+	loaders = ['neoforge']
+	dependencies {
+		required.project 'midnightlib'
+	}
+}

@@ -5,7 +5,7 @@
 		xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
 	<!-- Mixin classes are merged into Minecraft classes at runtime: @Shadow fields look unwritten to SpotBugs. -->
 	<Match>
-		<Package name="dev.langiewicz.goggleshead.mixin"/>
+		<Package name="~dev\.langiewicz\.goggleshead\.(fabric\.)?mixin"/>
 	</Match>
 	<!-- MidnightLib reads and writes config entries as public static fields by reflection, always on
 	     the client thread; the class keeps them private to the rest of the mod. -->

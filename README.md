@@ -1,5 +1,7 @@
 # Goggles Head Tracking for Minecraft
 
+<img src="docs/images/icon.png" alt="Mod icon: a pixel-art grass block wearing FPV goggles" width="128" align="right">
+
 A client-side mod for **Minecraft Java Edition 26.3** on [Fabric](https://fabricmc.net/) and
 [NeoForge](https://neoforged.net/) that lets you look around by turning your head.
 
@@ -126,6 +128,14 @@ Open the settings screen from the mod list (*Mods → Goggles Head Tracking → 
 Menu on Fabric, *Mods → Goggles Head Tracking → Config* on NeoForge), from the MidnightLib button in
 *Options*, or with the *Open settings* key. *Done* saves and applies the
 settings immediately; the view is recentred on your current head direction.
+
+| General | Yaw (Pitch and Roll look the same) |
+|---|---|
+| ![General settings: mod on/off, head tracking on/off, mode, listen address, UDP port, smoothing, timeout](docs/images/settings-general.png) | ![Yaw settings: source axis, invert, scale, left and right limits](docs/images/settings-yaw.png) |
+
+With the game set to Polish, the same screen is in Polish:
+
+![General settings in Polish](docs/images/settings-general-pl.png)
 
 The settings live in `config/goggleshead.json` (inside your Minecraft folder), created on first
 start. You can also edit the file and press your *Reload config file* key. Invalid values are
@@ -261,8 +271,23 @@ build-logic/     Gradle convention plugins: Java tooling, and packaging common i
 tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets),
                  make_icon.py (draws icon.png)
 docs/PROTOCOL.md The opentrack UDP format, and how shramko-goggles-link produces it for DJI Goggles 3
+docs/images/     README images: icon.png (from make_icon.py) and settings screenshots (from the
+                 end-to-end test)
 config/          Checkstyle, PMD and SpotBugs rules
 ```
+
+### Icon and screenshots
+
+The icon is drawn by a script, so it can be changed and regenerated:
+
+```bash
+python3 tools/make_icon.py                                      # mod icon, 128x128
+python3 tools/make_icon.py --out docs/images/icon.png --scale 8 # README copy, 256x256
+```
+
+The settings screenshots come from the end-to-end test, which captures every tab in English
+and Polish (`neoforge/run/e2e/screenshots/goggleshead-settings-*.png` after
+`./gradlew :neoforge:runE2e`). The README copies are scaled to half width.
 
 ### Translations
 

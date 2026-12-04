@@ -7,6 +7,7 @@ import dev.langiewicz.goggleshead.core.AxisSettings;
 import dev.langiewicz.goggleshead.core.AxisSource;
 import dev.langiewicz.goggleshead.core.HeadTrackingConfig;
 import dev.langiewicz.goggleshead.core.TrackingMode;
+import eu.midnightdust.lib.config.MidnightConfigScreen;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.DatagramSocket;
@@ -15,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.net.SocketException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.Camera;
@@ -41,6 +43,8 @@ public final class HeadTrackingScenario {
 	private static final HeadTrackingConfig DEFAULTS = HeadTrackingConfig.defaults();
 	private static final int TICKS_PER_SECOND = 20;
 	private static final String SETTINGS_TITLE = "Goggles Head Tracking";
+	private static final List<String> SETTINGS_TABS = List.of("general", "yaw", "pitch", "roll");
+	private static final int TAB_SETTLE_TICKS = 3;
 	private static final String POLISH = "pl_pl";
 	private static final String GENERAL_TAB = GogglesHead.MOD_ID + ".midnightconfig.category.general";
 
@@ -157,16 +161,37 @@ public final class HeadTrackingScenario {
 		expectText("settings tab back in the original language", originalTab, GENERAL_TAB);
 	}
 
-	/** Opens the settings screen, takes a screenshot, closes it again and returns its title. */
-	private String openSettingsFromModList(String screenshotName) {
+	/**
+	 * Opens the settings screen, screenshots every tab ({@code <prefix>-<tab>.png}, also used in the
+	 * README), closes it again and returns its title.
+	 */
+	private String openSettingsFromModList(String screenshotPrefix) {
 		driver.runOnClient(minecraft -> minecraft.gui.setScreen(
 				settingsFromModList.apply(minecraft.gui.screen())));
 		driver.waitTicks(SETTLE_TICKS);
 		String title = driver.computeOnClient(minecraft -> minecraft.gui.screen().getTitle().getString());
-		Path screenshot = driver.takeScreenshot(screenshotName);
-		LOG.info("Settings screenshot: {}", screenshot);
+		List<String> tabs = driver.computeOnClient(minecraft -> settingsScreen(minecraft).tabs.keySet().stream()
+				.map(key -> key.substring(key.lastIndexOf('.') + 1)) // keys are <mod>.midnightconfig.category.<tab>
+				.toList());
+		if (!SETTINGS_TABS.equals(tabs)) {
+			throw new AssertionError("settings tabs are " + tabs + ", expected " + SETTINGS_TABS);
+		}
+		for (int index = 0; index < tabs.size(); index++) {
+			int tab = index;
+			driver.runOnClient(minecraft -> settingsScreen(minecraft).tabNavigation.selectTab(tab, false));
+			driver.waitTicks(TAB_SETTLE_TICKS);
+			Path screenshot = driver.takeScreenshot(screenshotPrefix + "-" + tabs.get(index));
+			LOG.info("Settings screenshot: {}", screenshot);
+		}
 		driver.runOnClient(minecraft -> minecraft.gui.screen().onClose());
 		return title;
+	}
+
+	private static MidnightConfigScreen settingsScreen(Minecraft minecraft) {
+		if (minecraft.gui.screen() instanceof MidnightConfigScreen screen) {
+			return screen;
+		}
+		throw new AssertionError("expected the settings screen, found " + minecraft.gui.screen());
 	}
 
 	/** Like the language screen, without saving the options file. */

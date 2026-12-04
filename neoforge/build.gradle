@@ -3,8 +3,6 @@ plugins {
 	id 'net.neoforged.moddev'
 }
 
-def prop = { String name -> providers.gradleProperty(name).get() }
-
 // End-to-end test mod (src/e2e) running the scenario shared with Fabric (common/src/e2e). Run it
 // explicitly with `./gradlew :neoforge:runE2e`: it opens a game window, so it is not part of `check`.
 sourceSets {
@@ -21,7 +19,7 @@ configurations {
 }
 
 neoForge {
-	version = prop('neoforge_version')
+	version = libs.versions.neoforge.get()
 	addModdingDependenciesTo sourceSets.e2e
 	mods {
 		goggleshead {
@@ -50,7 +48,7 @@ neoForge {
 
 dependencies {
 	// Required at runtime: config storage and the generated settings screen.
-	implementation "maven.modrinth:midnightlib:${prop('midnightlib_version')}-neoforge"
+	implementation "maven.modrinth:midnightlib:${libs.versions.midnightlib.get()}-neoforge"
 }
 
 modrinth {

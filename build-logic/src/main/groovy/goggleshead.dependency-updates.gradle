@@ -1,0 +1,64 @@
+// `./gradlew dependencyUpdates`: lists newer versions of the libraries, tools and root-build plugins
+// in gradle/libs.versions.toml, and of Gradle. Dependabot opens pull requests for most of them; this
+// report also covers Fabric API and Mixin, which Dependabot is told to skip (.github/dependabot.yml).
+// Not covered: plugins on build-logic's classpath (Dependabot only) and mods from Modrinth, whose
+// Maven does not list versions (check modrinth.com).
+plugins {
+	id 'io.github.ben-manes.versions'
+}
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').get()
+
+// "group:name" of every library and plugin marker in the version catalog. Loom and ModDevGradle
+// also add Minecraft's own libraries (LWJGL, Netty, ...), which follow the Minecraft version.
+def catalog = versionCatalogs.named('libs')
+def catalogModules = (catalog.libraryAliases.collect { catalog.findLibrary(it).get().get().module.toString() }
+		+ catalog.pluginAliases.collect {
+			def id = catalog.findPlugin(it).get().get().pluginId
+			"${id}:${id}.gradle.plugin".toString()
+		}) as Set
+
+// Alpha, beta, release candidate, milestone, snapshot, pre-release or early-access builds.
+def isUnstable = { String version ->
+	version =~ /(?i)[.\-+_](alpha|beta|rc|cr|pre|snapshot|ea|m)(\d|[.\-_+]|$)/
+}
+
+// Versions built for one Minecraft version name it, at the end (Fabric API "0.168.0+26.3") or at
+// the start (NeoForge "26.3.0.119" with the hotfix number, NeoForm "26.3-1"). A candidate must name
+// the same Minecraft version: porting to a new Minecraft version is a manual change (README).
+def minecraftPrefixes = [
+		minecraftVersion.count('.') == 1 ? "${minecraftVersion}.0." : "${minecraftVersion}.",
+		"${minecraftVersion}-",
+]*.toString()
+def isForSameMinecraft = { String current, String candidate ->
+	int tagStart = current.indexOf("+${minecraftVersion}")
+	if (tagStart >= 0) {
+		return candidate.endsWith(current.substring(tagStart))
+	}
+	def prefix = minecraftPrefixes.find { current.startsWith(it) }
+	return prefix == null || candidate.startsWith(prefix)
+}
+
+tasks.named('dependencyUpdates', com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask) {
+	gradleReleaseChannel = 'current'
+	// Classpaths and tool configurations; skips the loaders' internal ones (decompilers, launchers).
+	filterConfigurations = { Configuration configuration ->
+		configuration.name ==~ /(?i)(\w*(compileClasspath|runtimeClasspath)|errorprone|checkstyle|pmd|spotbugs|jacocoAgent|jacocoAnt|pitest)/
+	}
+	rejectVersionIf { selection ->
+		def current = selection.currentVersion
+		def candidate = selection.candidate.version
+		(isUnstable(candidate) && !isUnstable(current)) || !isForSameMinecraft(current, candidate)
+	}
+	outputFormatter = { result ->
+		def outdated = result.outdated.dependencies
+				.findAll { "${it.group}:${it.name}".toString() in catalogModules }
+				.collect { "  ${it.group}:${it.name} ${it.version} -> ${it.available.milestone}" }
+				.sort()
+		def gradle = result.gradle.current
+		if (gradle.updateAvailable) {
+			outdated << "  Gradle ${result.gradle.running.version} -> ${gradle.version}"
+		}
+		println(outdated ? "Updates available:\n${outdated.join('\n')}" : 'No updates found.')
+	}
+}

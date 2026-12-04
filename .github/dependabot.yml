@@ -1,0 +1,63 @@
+# Weekly update pull requests, each checked by the build workflow (tests, static analysis and both
+# game clients). Versions: gradle/libs.versions.toml, gradle/wrapper/gradle-wrapper.properties and
+# the workflows in .github/workflows.
+#
+# Mods and loaders built for one Minecraft version only get updates for the Minecraft version in
+# gradle.properties; porting to a new Minecraft version is manual (README). `./gradlew
+# dependencyUpdates` reports what Dependabot skips here.
+version: 2
+
+registries:
+  fabric:
+    type: maven-repository
+    url: https://maven.fabricmc.net
+  neoforged:
+    type: maven-repository
+    url: https://maven.neoforged.net/releases
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    registries: '*'
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minecraft-toolchain:
+        patterns:
+          - net.fabricmc*
+          - net.neoforged*
+      build-tooling:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - gradle-wrapper
+    ignore:
+      # Modrinth's Maven does not list versions; check the mods' pages on modrinth.com.
+      - dependency-name: maven.modrinth:*
+      # One version line for every Minecraft version ("0.169.0+26.3", then "0.170.0+26.4").
+      - dependency-name: net.fabricmc.fabric-api:fabric-api
+      # NeoForge 26.3.0.x and NeoForm 26.3-x are for Minecraft 26.3; 26.3.1.x / 26.3.1-x and up are
+      # for later Minecraft versions. Raise these bounds when porting (README).
+      - dependency-name: net.neoforged:neoforge
+        versions: ['[26.3.1,)']
+      - dependency-name: net.neoforged:neoform
+        versions: ['[26.3.1,)']
+      # Mixin annotations for common, matching the version both loaders bundle; update with them.
+      - dependency-name: net.fabricmc:sponge-mixin
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - '*'

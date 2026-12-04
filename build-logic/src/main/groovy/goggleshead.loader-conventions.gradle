@@ -49,8 +49,8 @@ processResources {
 			java_version                 : prop('java_version'),
 			minecraft_version            : prop('minecraft_version'),
 			minecraft_version_range      : prop('minecraft_version_range'),
-			fabric_loader_version        : prop('fabric_loader_version'),
-			neoforge_version             : prop('neoforge_version'),
+			fabric_loader_min_version    : prop('fabric_loader_min_version'),
+			neoforge_min_version         : prop('neoforge_min_version'),
 			neoforge_loader_version_range: prop('neoforge_loader_version_range'),
 			midnightlib_min_version      : prop('midnightlib_min_version'),
 	]

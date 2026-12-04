@@ -233,6 +233,7 @@ configurations. Minecraft 26.3 is not obfuscated, so the game's classes have the
 | `./gradlew :neoforge:runE2e` | The same end-to-end test in a real NeoForge client | `neoforge/run/e2e/` (log, screenshots) |
 | `./gradlew checkstyleMain pmdMain spotbugsMain` | Static analysis (also part of `build`) | `<module>/build/reports/{checkstyle,pmd,spotbugs}/` |
 | `./gradlew spotlessApply` | Formats Java (tabs, import order, unused imports), Gradle, JSON, Markdown and Python files | |
+| `./gradlew dependencyUpdates` | Lists newer versions of Gradle and of the libraries, tools and plugins in `gradle/libs.versions.toml`, except the plugins `build-logic` applies (see [Keeping dependencies up to date](#keeping-dependencies-up-to-date)) | console |
 | Error Prone | Runs inside every `compileJava`; warnings fail the build | compiler output |
 
 The end-to-end test is shared by both loaders (`common/src/e2e/`): a fake tracker streams opentrack
@@ -242,7 +243,7 @@ toggle key, per-axis limits and sources, roll and restarting the listener on a n
 opens a game window for about a minute; on headless Linux use `xvfb-run`.
 
 Rule files live in `config/` (`checkstyle/checkstyle.xml`, `pmd/ruleset.xml`,
-`spotbugs/exclude.xml`); tool versions are in `gradle.properties`.
+`spotbugs/exclude.xml`); tool versions are in `gradle/libs.versions.toml`.
 
 ### Project layout
 
@@ -318,13 +319,45 @@ own dependencies.
 
 The token needs the *Create versions* scope. Set `MODRINTH_CHANGELOG` to attach release notes.
 
+### Keeping dependencies up to date
+
+Versions live in two places:
+
+- `gradle/libs.versions.toml`: every library, Gradle plugin and build tool the mod is built with.
+- `gradle.properties`: the mod's own metadata, the Minecraft version, and the oldest loader and
+  MidnightLib versions players may use (`fabric_loader_min_version`, `neoforge_min_version`,
+  `midnightlib_min_version`). These are separate from the build versions, so an update does not
+  make players update too. Raise them only when the mod needs something newer.
+
+[Dependabot](.github/dependabot.yml) opens pull requests every Monday for the version catalog,
+the Gradle wrapper and the GitHub Actions; the build workflow checks each one, including both
+game clients. Updates are grouped into one pull request for the Minecraft toolchain (Loom, Fabric
+Loader, ModDevGradle, NeoForge, NeoForm), one for everything else, and one for the Gradle wrapper.
+Dependabot keeps NeoForge and NeoForm on Minecraft 26.3 and does not track:
+
+- **Fabric API**: its version line runs across Minecraft versions, so Dependabot cannot tell a
+  26.3 build from a 26.4 one. `./gradlew dependencyUpdates` lists only the builds for the
+  Minecraft version in `gradle.properties`.
+- **Mixin** (`sponge-mixin`): must match the version both loaders bundle, so update it together
+  with them; `./gradlew dependencyUpdates` lists newer versions.
+- **MidnightLib, Mod Menu, Placeholder API**: Modrinth's Maven does not list versions; check their
+  Modrinth pages ([MidnightLib](https://modrinth.com/mod/midnightlib/versions),
+  [Mod Menu](https://modrinth.com/mod/modmenu/versions),
+  [Placeholder API](https://modrinth.com/mod/placeholder-api/versions)), filtered to 26.3.
+
+The [dependency-submission](.github/workflows/dependency-submission.yml) workflow sends the full
+dependency graph to GitHub on every push to `main`, so Dependabot alerts also cover transitive
+Gradle dependencies.
+
 ### Updating to a newer Minecraft version
 
-In `gradle.properties`, bump `minecraft_version`, `minecraft_version_range` and `neoform_version`;
-for Fabric `fabric_loader_version`, `loom_version` and `fabric_api_version` (values from
-<https://fabricmc.net/develop>); for NeoForge `neoforge_version` and `moddevgradle_version` (values
+In `gradle.properties`, bump `minecraft_version` and `minecraft_version_range`. In
+`gradle/libs.versions.toml`, bump `neoform`; for Fabric `fabric-loader`, `loom` and `fabric-api`
+(values from <https://fabricmc.net/develop>); for NeoForge `neoforge` and `moddevgradle` (values
 from <https://projects.neoforged.net/neoforged/neoforge>); and the Modrinth versions of MidnightLib,
-Mod Menu and Placeholder API. The mixins target Minecraft internals (`Camera.alignWithEntity` and
+Mod Menu and Placeholder API. Then raise the minimum versions in `gradle.properties` to the
+versions for the new Minecraft, and the NeoForge and NeoForm bounds in `.github/dependabot.yml`.
+The mixins target Minecraft internals (`Camera.alignWithEntity` and
 `MouseHandler.handleAccumulatedMovement`, on both loaders); if those change, the game reports a
 mixin error at startup. `./gradlew :fabric:runClientGameTest :neoforge:runE2e` verifies the whole
 chain on both loaders after an update.

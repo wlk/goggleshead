@@ -1,6 +1,6 @@
 # Goggles Head Tracking for Minecraft
 
-<img src="docs/images/icon.png" alt="Mod icon: a pixel-art grass block wearing FPV goggles" width="128" align="right">
+![Goggles Head Tracking: look around by turning your head. Fabric, NeoForge, Minecraft 26.3, any opentrack UDP tracker.](docs/images/promo.png)
 
 A client-side mod for **Minecraft Java Edition 26.3** on [Fabric](https://fabricmc.net/) and
 [NeoForge](https://neoforged.net/) that lets you look around by turning your head.
@@ -269,20 +269,26 @@ neoforge/        NeoForge entrypoint (camera offset and roll via ViewportEvent.C
                  config screen in the mods list), test mod running the shared scenario
 build-logic/     Gradle convention plugins: Java tooling, and packaging common into loader jars
 tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets),
-                 make_icon.py (draws icon.png)
+                 make_icon.py (draws icon.png), make_promo.py (draws the promo banner),
+                 pixel_font.py (5x7 pixel font for the banner)
 docs/PROTOCOL.md The opentrack UDP format, and how shramko-goggles-link produces it for DJI Goggles 3
-docs/images/     README images: icon.png (from make_icon.py) and settings screenshots (from the
-                 end-to-end test)
+docs/images/     README images: promo.png and icon.png (from the scripts) and settings screenshots
+                 (from the end-to-end test)
 config/          Checkstyle, PMD and SpotBugs rules
 ```
 
-### Icon and screenshots
+### Icon, promo banner and screenshots
 
-The icon is drawn by a script, so it can be changed and regenerated:
+<img src="docs/images/icon.png" alt="Mod icon: a pixel-art grass block wearing FPV goggles" width="128" align="right">
+
+The icon and the promo banner are drawn by scripts (standard library only), so they can be
+changed and regenerated. The banner is 1280x640, the size GitHub uses for a repository's social
+preview (*Settings → Social preview*), and also works in the Modrinth gallery.
 
 ```bash
 python3 tools/make_icon.py                                      # mod icon, 128x128
 python3 tools/make_icon.py --out docs/images/icon.png --scale 8 # README copy, 256x256
+python3 tools/make_promo.py                                     # docs/images/promo.png, 1280x640
 ```
 
 The settings screenshots come from the end-to-end test, which captures every tab in English

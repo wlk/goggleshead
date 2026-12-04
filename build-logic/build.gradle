@@ -1,0 +1,20 @@
+plugins {
+	id 'groovy-gradle-plugin'
+}
+
+repositories {
+	gradlePluginPortal()
+	mavenCentral()
+}
+
+// Tool versions live in the main build's gradle.properties.
+def versions = new Properties()
+file('../gradle.properties').withInputStream { versions.load(it) }
+
+def plugin = { String id, String versionKey -> "${id}:${id}.gradle.plugin:${versions.getProperty(versionKey)}" }
+
+dependencies {
+	implementation plugin('com.github.spotbugs', 'spotbugs_plugin_version')
+	implementation plugin('net.ltgt.errorprone', 'errorprone_plugin_version')
+	implementation plugin('com.modrinth.minotaur', 'minotaur_version')
+}

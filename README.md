@@ -1,7 +1,9 @@
 # Goggles Head Tracking for Minecraft
 
-A client-side [Fabric](https://fabricmc.net/) mod for **Minecraft Java Edition 26.3** that lets
-you look around by turning your head.
+![Goggles Head Tracking: look around by turning your head, with any opentrack UDP tracker.](docs/images/promo.png)
+
+A client-side mod for **Minecraft Java Edition 26.3** on [Fabric](https://fabricmc.net/) and
+[NeoForge](https://neoforged.net/) that lets you look around by turning your head.
 
 It works with **any head tracker that speaks the [opentrack](https://github.com/opentrack/opentrack)
 "UDP over network" protocol**: FPV or VR goggles with head tracking, opentrack itself (webcam face
@@ -43,15 +45,20 @@ shramko-goggles-link produces the data for DJI Goggles 3 is documented in detail
   off, invert it, scale it, and limit how far it may go. Useful for sideways-mounted trackers or to
   keep the view within a range.
 - Optional **roll**: tilting your head tilts the view.
-- **Settings screen** (MidnightLib), reachable from [Mod Menu](https://modrinth.com/mod/modmenu),
-  the *Mods* button of MidnightLib in *Options*, or a key. Changes apply immediately, including
-  the UDP port.
+- **Settings screen** (MidnightLib), reachable from the mod list ([Mod Menu](https://modrinth.com/mod/modmenu)
+  on Fabric, *Mods* on NeoForge), the MidnightLib button in *Options*, or a key. Changes apply
+  immediately, including the UDP port.
+- **English and Polish**: menus, keys and messages follow the game language (*Options → Language*);
+  English is used for every other language.
 - Smooth at any frame rate: the pose is applied every rendered frame (whatever rate the tracker
   sends; DJI Goggles 3 send 100 Hz), with optional frame-rate independent smoothing.
 - **Recentre** key: whatever direction you face becomes "straight ahead"; the view does not jump.
 - Full turns on a swivel chair keep turning the player instead of snapping back at 180 degrees.
 - Looking further up or down than Minecraft's 90 degree limit does not shift your view: when your
   head comes back, the player comes back to where they were.
+- **Mod on/off switch** in the settings: switched off, the mod can stay installed but does
+  nothing at all (no network port, no view or player changes, its recentre and toggle keys do
+  nothing) until you switch it back on.
 - Safe defaults: listens on loopback only, ignores malformed packets, stops applying the head pose
   half a second after packets stop, and never crashes the game over a bad config file.
 
@@ -60,25 +67,30 @@ shramko-goggles-link produces the data for DJI Goggles 3 is documented in detail
 | What | Version |
 |---|---|
 | Minecraft Java Edition | 26.3 |
-| [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 or newer |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 0.167.0+26.3 or newer for 26.3 |
-| [MidnightLib](https://modrinth.com/mod/midnightlib) | 1.10.0 or newer for 26.3 (stores the config and draws the settings screen) |
-| [Mod Menu](https://modrinth.com/mod/modmenu) | optional: adds a *Configure* button to the mod list |
+| Mod loader | **either** [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer with [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3, **or** [NeoForge](https://neoforged.net/) 26.3.0.119 or newer |
+| [MidnightLib](https://modrinth.com/mod/midnightlib) | 1.10.0 or newer for 26.3, matching your loader (stores the config and draws the settings screen) |
+| [Mod Menu](https://modrinth.com/mod/modmenu) | Fabric only, optional: adds a *Configure* button to the mod list (NeoForge has one built in) |
 | Java | 25 (bundled with the official launcher for Minecraft 26.x) |
 | Head tracker | Anything that sends opentrack UDP packets, see [Supported trackers](#supported-trackers). For example DJI Goggles 3 with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) (Windows installer, or its macOS / Linux ports; its launchers always enable head tracking). |
 
 ## Install
 
-1. Install Fabric Loader for Minecraft 26.3 with the [Fabric installer](https://fabricmc.net/use/installer/).
-2. Download from [Modrinth](https://modrinth.com/mod/goggleshead) (or [build it](#building-from-source))
-   and put it, [Fabric API](https://modrinth.com/mod/fabric-api) and
-   [MidnightLib](https://modrinth.com/mod/midnightlib) (plus [Mod Menu](https://modrinth.com/mod/modmenu)
-   if you like) into your `mods` folder. Launchers that install from Modrinth pull in the
-   dependencies automatically.
+1. Install a loader for Minecraft 26.3: the [Fabric installer](https://fabricmc.net/use/installer/)
+   or the [NeoForge installer](https://neoforged.net/).
+2. Download the file for your loader from [Modrinth](https://modrinth.com/mod/goggleshead) (or
+   [build it](#building-from-source)) and put it into your `mods` folder together with its
+   dependencies. Launchers that install from Modrinth pull them in automatically.
+   - Fabric: `goggleshead-fabric-<version>.jar`, [Fabric API](https://modrinth.com/mod/fabric-api),
+     [MidnightLib](https://modrinth.com/mod/midnightlib) (Fabric build), optionally
+     [Mod Menu](https://modrinth.com/mod/modmenu)
+   - NeoForge: `goggleshead-neoforge-<version>.jar`, [MidnightLib](https://modrinth.com/mod/midnightlib)
+     (NeoForge build)
+
+   The `mods` folder is in your Minecraft folder:
    - Windows: `%APPDATA%\.minecraft\mods`
    - macOS: `~/Library/Application Support/minecraft/mods`
    - Linux: `~/.minecraft/mods`
-3. Start Minecraft with the Fabric profile.
+3. Start Minecraft with the Fabric or NeoForge profile.
 
 ## Use
 
@@ -112,9 +124,18 @@ standard library only.
 
 ## Configuration
 
-Open the settings screen from Mod Menu (*Mods → Goggles Head Tracking → Configure*), from the
-MidnightLib button in *Options*, or with the *Open settings* key. *Done* saves and applies the
+Open the settings screen from the mod list (*Mods → Goggles Head Tracking → Configure* with Mod
+Menu on Fabric, *Mods → Goggles Head Tracking → Config* on NeoForge), from the MidnightLib button in
+*Options*, or with the *Open settings* key. *Done* saves and applies the
 settings immediately; the view is recentred on your current head direction.
+
+| General | Yaw (Pitch and Roll look the same) |
+|---|---|
+| ![General settings: mod on/off, head tracking on/off, mode, listen address, UDP port, smoothing, timeout](docs/images/settings-general.png) | ![Yaw settings: source axis, invert, scale, left and right limits](docs/images/settings-yaw.png) |
+
+With the game set to Polish, the same screen is in Polish:
+
+![General settings in Polish](docs/images/settings-general-pl.png)
 
 The settings live in `config/goggleshead.json` (inside your Minecraft folder), created on first
 start. You can also edit the file and press your *Reload config file* key. Invalid values are
@@ -125,7 +146,8 @@ all is first copied to `goggleshead.json.bak`, so hand edits are never lost.
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `enabled` | `true` | | Head tracking on/off (also the `H` key) |
+| `modEnabled` | `true` | | Master switch. `false`: the mod does nothing at all: it closes its UDP port, never changes the view or the player, and the recentre and toggle keys do nothing. Switch it back on in the settings screen. |
+| `enabled` | `true` | | Pause/resume head tracking (also the `H` key); the mod keeps its UDP port open |
 | `mode` | `PLAYER` | `PLAYER`, `CAMERA` | See [Features](#features) |
 | `bindAddress` | `127.0.0.1` | IP address | Address to listen on (IP only, no host names). Keep loopback: any other address lets every device on your network move your view, and is logged as a warning. |
 | `port` | `4242` | 1-65535 | UDP port your tracker sends to (opentrack's default is 4242; shramko-goggles-link: `--opentrack-port`) |
@@ -175,9 +197,9 @@ and set the port to 4243 in the settings.
 ## Building from source
 
 Prerequisites: **JDK 25** (for example [Temurin](https://adoptium.net/) or `sdk install java 25-tem`)
-and Git. Gradle is not needed: the wrapper (`./gradlew`, Gradle 9.8.2) downloads it, and Fabric
-Loom downloads Minecraft, mappings and libraries on the first build (about 1 GB, cached in
-`~/.gradle`).
+and Git. Gradle is not needed: the wrapper (`./gradlew`, Gradle 9.9.3) downloads it. Fabric Loom
+and NeoForge's ModDevGradle download Minecraft and libraries on the first build (a few GB, cached
+in `~/.gradle`); NeoForge's tooling also needs a Java 21 runtime, which Gradle downloads by itself.
 
 ```bash
 git clone <this repository> minecraft-head-tracking
@@ -185,51 +207,100 @@ cd minecraft-head-tracking
 ./gradlew build            # Windows: gradlew.bat build
 ```
 
-The mod is written to `build/libs/goggles-head-tracking-<version>.jar` (the `-sources.jar` next
-to it is not needed to play). `build` compiles with Error Prone, runs all unit/integration tests,
-and enforces coverage, Checkstyle, PMD, SpotBugs and formatting.
+One build produces both mods: `fabric/build/libs/goggleshead-fabric-<version>.jar` and
+`neoforge/build/libs/goggleshead-neoforge-<version>.jar` (the `-sources.jar` files are not needed
+to play). `build` compiles with Error Prone, runs all unit/integration tests, and enforces
+coverage, Checkstyle, PMD, SpotBugs and formatting.
 
-Run a development client with the mod, MidnightLib and Mod Menu loaded:
+Run a development client with the mod and MidnightLib (plus Mod Menu on Fabric) loaded:
 
 ```bash
-./gradlew runClient
+./gradlew :fabric:runClient
+./gradlew :neoforge:runClient
 ```
 
-IntelliJ IDEA: *File → Open* the project folder; Loom generates run configurations
-(`Minecraft Client`). To read Minecraft's source, run `./gradlew genSources`.
+IntelliJ IDEA: *File → Open* the project folder; Loom and ModDevGradle generate run
+configurations. Minecraft 26.3 is not obfuscated, so the game's classes have their real names.
 
 ### Quality tooling
 
 | Command | What it does | Report |
 |---|---|---|
-| `./gradlew test` | JUnit 6 unit tests plus UDP integration tests on real loopback sockets | `build/reports/tests/test/` |
-| `./gradlew jacocoTestReport` | Line/branch coverage of the core package (build fails below 80%) | `build/reports/jacoco/test/html/` |
-| `./gradlew pitest` | PIT mutation testing of the core package (fails below 90% mutation score) | `build/reports/pitest/` |
-| `./gradlew runClientGameTest` | End-to-end test in a real Minecraft client: fake goggles stream UDP, the test opens the settings screen through Mod Menu and checks player and camera rotation, recentring, the toggle key, per-axis limits and sources, roll and restarting the listener on a new port. Opens a game window for ~30 s; on headless Linux use `xvfb-run`. | `build/run/clientGameTest/` (log, screenshots) |
-| `./gradlew checkstyleMain pmdMain spotbugsMain` | Static analysis (also part of `build`) | `build/reports/{checkstyle,pmd,spotbugs}/` |
+| `./gradlew test` | JUnit 6 unit tests plus UDP integration tests on real loopback sockets; checks that every translation has exactly the English keys and placeholders | `common/build/reports/tests/test/` |
+| `./gradlew :common:jacocoTestReport` | Line/branch coverage of the core package (build fails below 80%) | `common/build/reports/jacoco/test/html/` |
+| `./gradlew :common:pitest` | PIT mutation testing of the core package (fails below 90% mutation score) | `common/build/reports/pitest/` |
+| `./gradlew :fabric:runClientGameTest` | End-to-end test in a real Fabric client (see below) | `fabric/build/run/clientGameTest/` (log, screenshots) |
+| `./gradlew :neoforge:runE2e` | The same end-to-end test in a real NeoForge client | `neoforge/run/e2e/` (log, screenshots) |
+| `./gradlew checkstyleMain pmdMain spotbugsMain` | Static analysis (also part of `build`) | `<module>/build/reports/{checkstyle,pmd,spotbugs}/` |
 | `./gradlew spotlessApply` | Formats Java (tabs, import order, unused imports), Gradle, JSON, Markdown and Python files | |
 | Error Prone | Runs inside every `compileJava`; warnings fail the build | compiler output |
+
+The end-to-end test is shared by both loaders (`common/src/e2e/`): a fake tracker streams opentrack
+UDP while the test opens the settings screen through the loader's mod list, switches the game to
+Polish and back, and checks player and camera rotation (also lying in a bed), recentring, the
+toggle key, per-axis limits and sources, roll and restarting the listener on a new port. Each run
+opens a game window for about a minute; on headless Linux use `xvfb-run`.
 
 Rule files live in `config/` (`checkstyle/checkstyle.xml`, `pmd/ruleset.xml`,
 `spotbugs/exclude.xml`); tool versions are in `gradle.properties`.
 
 ### Project layout
 
+Everything that does not depend on the loader lives once in `common`; each loader module adds
+only its entrypoint and how it hooks into the camera. Gradle compiles the common sources and
+resources into each loader's jar, so players install a single file.
+
 ```
-src/main/java/dev/langiewicz/goggleshead/
-  core/      Minecraft-independent logic: opentrack packet parser, UDP listener thread,
-             pose pipeline (centre, unwrap, per-axis source/invert/scale/limits, smoothing,
-             timeout), config validation
-  client/    Loader-independent client code: GogglesHead facade, per-frame controller,
-             MidnightLib config (GogglesHeadConfig), key mappings, status messages
-  fabric/    Fabric entrypoint and Mod Menu integration
-  mixin/     CameraMixin (camera offset and roll), MouseHandlerMixin (per-frame player turn)
-src/test/        JUnit tests for core/
-src/gametest/    Fabric client game test (end-to-end in a real client)
-tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets)
+common/          Shared code, compiled against vanilla Minecraft
+  src/main/java/dev/langiewicz/goggleshead/
+    core/        Minecraft-independent logic: opentrack packet parser, UDP listener thread,
+                 pose pipeline (centre, unwrap, per-axis source/invert/scale/limits, smoothing,
+                 timeout), config validation, view angle maths
+    client/      GogglesHead facade (called by both loaders), per-frame controller, MidnightLib
+                 config (GogglesHeadConfig), key mappings, status messages
+    mixin/       MouseHandlerMixin (per-frame player turn), used on both loaders
+  src/main/resources/assets/goggleshead/
+                 icon.png, lang/en_us.json (default), lang/pl_pl.json
+  src/test/      JUnit tests
+  src/e2e/       End-to-end scenario shared by both loaders (GameDriver, FakeTracker, Bedtime)
+fabric/          Fabric entrypoint, Mod Menu integration, CameraMixin (camera offset and roll),
+                 client game test running the shared scenario
+neoforge/        NeoForge entrypoint (config screen in the mods list), CameraMixin (camera offset
+                 and roll), test mod running the shared scenario
+build-logic/     Gradle convention plugins: Java tooling, and packaging common into loader jars
+tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets),
+                 make_icon.py (draws icon.png), make_promo.py (draws the promo banner),
+                 pixel_font.py (5x7 pixel font for the banner)
 docs/PROTOCOL.md The opentrack UDP format, and how shramko-goggles-link produces it for DJI Goggles 3
+docs/images/     README images: promo.png and icon.png (from the scripts) and settings screenshots
+                 (from the end-to-end test)
 config/          Checkstyle, PMD and SpotBugs rules
 ```
+
+### Icon, promo banner and screenshots
+
+<img src="docs/images/icon.png" alt="Mod icon: a pixel-art grass block wearing FPV goggles" width="128" align="right">
+
+The icon and the promo banner are drawn by scripts (standard library only), so they can be
+changed and regenerated. The banner is 1280x640, the size GitHub uses for a repository's social
+preview (*Settings → Social preview*), and also works in the Modrinth gallery.
+
+```bash
+python3 tools/make_icon.py                                      # mod icon, 128x128
+python3 tools/make_icon.py --out docs/images/icon.png --scale 8 # README copy, 256x256
+python3 tools/make_promo.py                                     # docs/images/promo.png, 1280x640
+```
+
+The settings screenshots come from the end-to-end test, which captures every tab in English
+and Polish (`neoforge/run/e2e/screenshots/goggleshead-settings-*.png` after
+`./gradlew :neoforge:runE2e`). The README copies are scaled to half width.
+
+### Translations
+
+Minecraft picks `common/src/main/resources/assets/goggleshead/lang/<language>.json` for the game
+language (for example `pl_pl.json` for Polish) and falls back to `en_us.json` for anything
+missing. To add a language, copy `en_us.json` to the game's language code and translate the
+values; `./gradlew test` checks that the file has exactly the English keys and placeholders.
 
 ### Publishing to Modrinth
 
@@ -238,21 +309,25 @@ and releases go to the Modrinth project set by `modrinth_project_id` in `gradle.
 [Minotaur](https://github.com/modrinth/minotaur):
 
 ```bash
-./gradlew modrinth -Pmodrinth_debug=true                 # dry run: prints the version, uploads nothing
-MODRINTH_TOKEN=<token> ./gradlew build modrinth          # upload build/libs/goggles-head-tracking-<version>.jar
+./gradlew modrinth -Pmodrinth_debug=true                 # dry run: prints both versions, uploads nothing
+MODRINTH_TOKEN=<token> ./gradlew build modrinth          # upload the Fabric and the NeoForge jar
 ```
+
+Each loader becomes its own Modrinth version (`<version>+fabric`, `<version>+neoforge`) with its
+own dependencies.
 
 The token needs the *Create versions* scope. Set `MODRINTH_CHANGELOG` to attach release notes.
 
 ### Updating to a newer Minecraft version
 
-Bump `minecraft_version`, `loader_version`, `loom_version` and `fabric_api_version` in
-`gradle.properties` (values from <https://fabricmc.net/develop>), the Modrinth versions of
-MidnightLib, Mod Menu and Placeholder API, and the `minecraft` range in
-`src/main/resources/fabric.mod.json`. The mixins target Minecraft internals
-(`Camera.alignWithEntity`, `MouseHandler.handleAccumulatedMovement`, `Entity.turn`); if those
-change, the game reports a mixin error at startup. `./gradlew runClientGameTest` verifies the
-whole chain after an update.
+In `gradle.properties`, bump `minecraft_version`, `minecraft_version_range` and `neoform_version`;
+for Fabric `fabric_loader_version`, `loom_version` and `fabric_api_version` (values from
+<https://fabricmc.net/develop>); for NeoForge `neoforge_version` and `moddevgradle_version` (values
+from <https://projects.neoforged.net/neoforged/neoforge>); and the Modrinth versions of MidnightLib,
+Mod Menu and Placeholder API. The mixins target Minecraft internals (`Camera.alignWithEntity` and
+`MouseHandler.handleAccumulatedMovement`, on both loaders); if those change, the game reports a
+mixin error at startup. `./gradlew :fabric:runClientGameTest :neoforge:runE2e` verifies the whole
+chain on both loaders after an update.
 
 ## Limitations
 

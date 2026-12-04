@@ -16,22 +16,28 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build, test and static analysis
-        run: ./gradlew build
+        run: ./gradlew build :fabric:compileGametestJava :neoforge:compileE2eJava
       - name: Mutation testing
-        run: ./gradlew pitest
-      - name: Install software rendering for the game client
+        run: ./gradlew :common:pitest
+      - name: Install software rendering for the game clients
         # Mesa's CPU Vulkan driver (lavapipe), as Fabric API's own CI does
         run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
-      - name: End-to-end test in a real client
+      - name: End-to-end test in a real Fabric client
         timeout-minutes: 15
         # On Linux CI, Loom starts the client inside xvfb-run and allows CPU Vulkan devices
-        run: ./gradlew runClientGameTest
+        run: ./gradlew :fabric:runClientGameTest
+      - name: End-to-end test in a real NeoForge client
+        timeout-minutes: 15
+        # ModDevGradle has no virtual display of its own; 24-bit colour is needed for an OpenGL visual
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" ./gradlew :neoforge:runE2e
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reports
           path: |
-            build/libs/
-            build/reports/
-            build/run/clientGameTest/screenshots/
-            build/run/clientGameTest/logs/latest.log
+            */build/libs/
+            */build/reports/
+            fabric/build/run/clientGameTest/screenshots/
+            fabric/build/run/clientGameTest/logs/latest.log
+            neoforge/run/e2e/screenshots/
+            neoforge/run/e2e/logs/latest.log

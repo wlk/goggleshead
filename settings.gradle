@@ -1,12 +1,32 @@
 pluginManagement {
 	repositories {
-		maven {
-			name = 'Fabric'
-			url = 'https://maven.fabricmc.net/'
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Fabric'
+					url = 'https://maven.fabricmc.net/'
+				}
+			}
+			filter {
+				includeGroupAndSubgroups 'net.fabricmc'
+			}
 		}
-		mavenCentral()
 		gradlePluginPortal()
+		mavenCentral()
 	}
 }
 
-rootProject.name = 'goggles-head-tracking'
+// Lets Gradle download JDKs it needs (ModDevGradle's NeoForm runtime runs on Java 21).
+plugins {
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'goggleshead'
+
+// Shared build conventions (Java, static analysis, loader packaging): build-logic/src/main/groovy
+includeBuild 'build-logic'
+
+// common: loader-independent code (core logic, client glue, mixins, config, assets), compiled
+//         against vanilla Minecraft. It is not a mod on its own: each loader jar compiles it in.
+// fabric, neoforge: thin entrypoints that forward loader events to common.
+include 'common', 'fabric', 'neoforge'

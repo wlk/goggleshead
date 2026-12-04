@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+		xmlns="https://github.com/spotbugs/filter/3.0.0"
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+	<!-- Mixin classes are merged into Minecraft classes at runtime: @Shadow fields look unwritten to SpotBugs. -->
+	<Match>
+		<Package name="dev.langiewicz.goggleshead.mixin"/>
+	</Match>
+	<!-- MidnightLib reads and writes config entries as public static fields by reflection, always on
+	     the client thread; the class keeps them private to the rest of the mod. -->
+	<Match>
+		<Class name="dev.langiewicz.goggleshead.client.GogglesHeadConfig"/>
+		<Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE,MS_SHOULD_BE_FINAL,MS_PKGPROTECT,AT_NONATOMIC_64BIT_PRIMITIVE,AT_STALE_THREAD_WRITE_OF_PRIMITIVE"/>
+	</Match>
+</FindBugsFilter>

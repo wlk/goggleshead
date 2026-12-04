@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "goggleshead-gametest",
+	"version": "1.0.0",
+	"name": "Goggles Head Tracking end-to-end tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"dev.langiewicz.goggleshead.gametest.HeadTrackingClientGameTest"
+		]
+	},
+	"depends": {
+		"goggleshead": "*"
+	}
+}

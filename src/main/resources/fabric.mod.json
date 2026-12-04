@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "goggleshead",
+	"version": "${version}",
+	"name": "Goggles Head Tracking",
+	"description": "Look around in Minecraft by turning your head. Works with any head tracker that sends opentrack UDP (port 4242 by default), for example DJI Goggles 3 with shramko-goggles-link.",
+	"authors": [
+		"Wojciech Langiewicz"
+	],
+	"contact": {
+		"homepage": "https://modrinth.com/mod/goggleshead",
+		"sources": "https://github.com/wlk/goggleshead",
+		"issues": "https://github.com/wlk/goggleshead/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/goggleshead/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.langiewicz.goggleshead.fabric.GogglesHeadFabric"
+		],
+		"modmenu": [
+			"dev.langiewicz.goggleshead.fabric.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"goggleshead.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"midnightlib": ">=1.10.0"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

@@ -1,0 +1,37 @@
+name: build
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build, test and static analysis
+        run: ./gradlew build
+      - name: Mutation testing
+        run: ./gradlew pitest
+      - name: Install software rendering for the game client
+        # Mesa's CPU Vulkan driver (lavapipe), as Fabric API's own CI does
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
+      - name: End-to-end test in a real client
+        timeout-minutes: 15
+        # On Linux CI, Loom starts the client inside xvfb-run and allows CPU Vulkan devices
+        run: ./gradlew runClientGameTest
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports
+          path: |
+            build/libs/
+            build/reports/
+            build/run/clientGameTest/screenshots/
+            build/run/clientGameTest/logs/latest.log

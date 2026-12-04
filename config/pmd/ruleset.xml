@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<ruleset name="goggleshead"
+		xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+	<description>PMD quickstart rules, tuned for a Fabric client mod.</description>
+
+	<rule ref="rulesets/java/quickstart.xml">
+		<!-- Mixin members must be prefixed "modid$name"; Checkstyle validates that pattern instead. -->
+		<exclude name="MethodNamingConventions"/>
+		<!-- Mixins must not be final and cannot have a private constructor. -->
+		<exclude name="ClassWithOnlyPrivateConstructorsShouldBeFinal"/>
+		<!-- volatile is the correct tool for the single-writer, many-reader references used here. -->
+		<exclude name="AvoidUsingVolatile"/>
+		<!-- SLF4J placeholders are already lazy; guards would only add noise. -->
+		<exclude name="GuardLogStatement"/>
+	</rule>
+
+	<rule ref="category/java/bestpractices.xml/AvoidReassigningParameters"/>
+	<rule ref="category/java/bestpractices.xml/SystemPrintln"/>
+	<rule ref="category/java/multithreading.xml/AvoidSynchronizedAtMethodLevel"/>
+	<rule ref="category/java/multithreading.xml/DoNotUseThreads">
+		<properties>
+			<!-- The UDP listener is a deliberate daemon thread; the game thread must never block on I/O. -->
+			<property name="violationSuppressXPath" value="//ClassDeclaration[@SimpleName='UdpPoseReceiver']"/>
+		</properties>
+	</rule>
+	<rule ref="category/java/design.xml/CognitiveComplexity"/>
+	<rule ref="category/java/design.xml/NPathComplexity"/>
+</ruleset>

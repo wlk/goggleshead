@@ -29,7 +29,6 @@ public final class HeadTrackingController {
 
 	/** {@code Entity.turn} multiplies its arguments by this (a float in vanilla) before adding them. */
 	private static final float ENTITY_TURN_DEGREES_PER_UNIT = 0.15F;
-	private static final long NANOS_PER_MILLI = 1_000_000L;
 
 	private final ReceiverFactory receivers;
 	private final LongSupplier clock;
@@ -113,12 +112,13 @@ public final class HeadTrackingController {
 		if (!updated.modEnabled()) {
 			return switchOff();
 		}
-		if (!previous.withEnabled(updated.enabled()).equals(updated)) {
+		boolean sameExceptTrackingSwitch = previous.sameExceptEnabled(updated);
+		if (!sameExceptTrackingSwitch) {
 			state = PoseProcessor.recentre(state);
 		}
+		boolean toggled = sameExceptTrackingSwitch && previous.enabled() != updated.enabled();
 		UdpPoseReceiver current = receiver;
-		if (current != null && previous.sameListener(updated)
-				&& (isListening(current) || onlyTrackingToggled(previous, updated))) {
+		if (current != null && previous.sameListener(updated) && (isListening(current) || toggled)) {
 			return false;
 		}
 		if (current != null) {
@@ -148,9 +148,7 @@ public final class HeadTrackingController {
 		}
 		HeadTrackingConfig current = config;
 		long now = clock.getAsLong();
-		boolean fresh = listener.latest()
-				.map(pose -> now - pose.receivedAtNanos() <= current.timeoutMs() * NANOS_PER_MILLI)
-				.orElse(false);
+		boolean fresh = listener.latest().filter(timed -> timed.isFreshAt(now, current.timeoutNanos())).isPresent();
 		return TrackingStatus.of(current.enabled(), listener.status(), fresh);
 	}
 
@@ -170,11 +168,6 @@ public final class HeadTrackingController {
 
 	private static boolean isListening(UdpPoseReceiver listener) {
 		return listener.status().state() == ReceiverStatus.State.LISTENING;
-	}
-
-	/** True when the tracking on/off switch flipped and nothing else changed. */
-	private static boolean onlyTrackingToggled(HeadTrackingConfig previous, HeadTrackingConfig updated) {
-		return previous.enabled() != updated.enabled() && previous.withEnabled(updated.enabled()).equals(updated);
 	}
 
 	private static boolean isPlaying(Minecraft minecraft) {

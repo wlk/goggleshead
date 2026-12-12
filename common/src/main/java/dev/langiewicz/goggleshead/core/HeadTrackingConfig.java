@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Immutable mod configuration. Use {@link #toBuilder()} or {@link #withEnabled(boolean)} to
@@ -74,6 +75,16 @@ public record HeadTrackingConfig(
 		return port == other.port && Objects.equals(bindAddress, other.bindAddress);
 	}
 
+	/** True when the configs differ at most in {@link #enabled()}, the switch the toggle key flips. */
+	public boolean sameExceptEnabled(HeadTrackingConfig other) {
+		return withEnabled(other.enabled).equals(other);
+	}
+
+	/** {@link #timeoutMs()} in nanoseconds, the unit of the monotonic clock poses are stamped with. */
+	public long timeoutNanos() {
+		return TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+	}
+
 	public Builder toBuilder() {
 		return new Builder(this);
 	}
@@ -118,7 +129,7 @@ public record HeadTrackingConfig(
 	}
 
 	private void checkBindAddress(Builder fixed, List<String> warnings) {
-		Optional<InetAddress> address = parseIpLiteral(bindAddress);
+		Optional<InetAddress> address = IpLiteral.parse(bindAddress);
 		if (address.isEmpty()) {
 			warnings.add("bindAddress '" + bindAddress + "' is not an IP address; using " + DEFAULT_BIND_ADDRESS);
 			fixed.bindAddress(DEFAULT_BIND_ADDRESS);
@@ -126,18 +137,6 @@ public record HeadTrackingConfig(
 			warnings.add("bindAddress " + bindAddress + " listens on the network: any device that can reach this "
 					+ "computer can move your view. Use " + DEFAULT_BIND_ADDRESS
 					+ " unless the tracker runs on another computer.");
-		}
-	}
-
-	/** Parses an IP literal without ever doing a DNS lookup. */
-	static Optional<InetAddress> parseIpLiteral(String text) {
-		if (text == null || text.isBlank()) {
-			return Optional.empty();
-		}
-		try {
-			return Optional.of(InetAddress.ofLiteral(text.trim()));
-		} catch (IllegalArgumentException e) {
-			return Optional.empty();
 		}
 	}
 

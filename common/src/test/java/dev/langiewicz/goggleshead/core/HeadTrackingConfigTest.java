@@ -157,6 +157,23 @@ class HeadTrackingConfigTest {
 	}
 
 	@Test
+	void timeoutIsAlsoAvailableInNanoseconds() {
+		HeadTrackingConfig config = DEFAULTS.toBuilder().timeoutMs(750).build();
+
+		assertEquals(750_000_000L, config.timeoutNanos());
+	}
+
+	@Test
+	void configsThatDifferOnlyInTheTrackingSwitchAreSameExceptEnabled() {
+		assertTrue(DEFAULTS.sameExceptEnabled(DEFAULTS));
+		assertTrue(DEFAULTS.sameExceptEnabled(DEFAULTS.withEnabled(false)));
+		assertTrue(DEFAULTS.withEnabled(false).sameExceptEnabled(DEFAULTS));
+		assertFalse(DEFAULTS.sameExceptEnabled(DEFAULTS.withModEnabled(false)));
+		assertFalse(DEFAULTS.sameExceptEnabled(DEFAULTS.toBuilder().smoothingMs(0).build()));
+		assertFalse(DEFAULTS.sameExceptEnabled(DEFAULTS.toBuilder().enabled(false).port(4243).build()));
+	}
+
+	@Test
 	void listenerAddressComparison() {
 		assertTrue(DEFAULTS.sameListener(DEFAULTS.toBuilder().mode(TrackingMode.CAMERA).build()));
 		assertFalse(DEFAULTS.sameListener(DEFAULTS.toBuilder().port(4243).build()));

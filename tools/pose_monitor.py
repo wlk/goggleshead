@@ -3,9 +3,11 @@
 
 Listens where Minecraft would (127.0.0.1:4242), so close Minecraft (or change the port) first.
 Turn your head right: yaw should grow. Look up: pitch should grow. Tilt right: roll should grow.
-If an axis moves the other way, set invertYaw / invertPitch / invertRoll in config/goggleshead.json.
+If an axis moves the other way, turn on its "Invert" setting (yawInvert / pitchInvert / rollInvert in
+config/goggleshead.json).
 """
 import argparse
+import ipaddress
 import socket
 import struct
 import sys
@@ -21,16 +23,29 @@ def port(text):
     return value
 
 
+def socket_family(host):
+    """AF_INET6 for an IPv6 address such as ::1 (the mod can listen there too), else AF_INET as before."""
+    try:
+        return socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
+    except ValueError:  # a host name such as localhost, or '' for any address
+        return socket.AF_INET
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--host', default='127.0.0.1', help='address to listen on (default 127.0.0.1)')
     p.add_argument('--port', type=port, default=4242, help='UDP port (default 4242)')
     args = p.parse_args(argv)
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock = socket.socket(socket_family(args.host), socket.SOCK_DGRAM)
+    except OSError as e:
+        print(f'Cannot listen on udp://{args.host}:{args.port}: {e}', file=sys.stderr)
+        return 1
     try:
         sock.bind((args.host, args.port))
     except OSError as e:
+        sock.close()
         print(f'Cannot listen on udp://{args.host}:{args.port}: {e}. Is Minecraft or opentrack using it?',
               file=sys.stderr)
         return 1

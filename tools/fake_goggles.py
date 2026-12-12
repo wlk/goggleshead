@@ -10,6 +10,7 @@ Examples:
     python3 tools/fake_goggles.py --pattern still --yaw 30 --pitch 10
 """
 import argparse
+import ipaddress
 import math
 import socket
 import struct
@@ -70,9 +71,21 @@ def pose_at(args, t):
     return args.yaw, args.pitch, args.roll
 
 
+def socket_family(host):
+    """AF_INET6 for an IPv6 address such as ::1 (the mod can listen there too), else AF_INET as before."""
+    try:
+        return socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
+    except ValueError:  # a host name such as localhost, or '' for any address
+        return socket.AF_INET
+
+
 def main(argv=None):
     args = parse_args(argv)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock = socket.socket(socket_family(args.host), socket.SOCK_DGRAM)
+    except OSError as e:
+        print(f'Cannot send to {args.host}:{args.port}: {e}', file=sys.stderr)
+        return 1
     target = (args.host, args.port)
     interval = 1.0 / args.rate
     start = time.monotonic()

@@ -7,16 +7,17 @@ import net.minecraft.resources.Identifier;
 
 /**
  * The mod's key mappings. The loader entrypoint registers {@link #all()} with its loader's API; all
- * keys can be rebound in Options → Controls → Key Binds → Goggles Head Tracking.
+ * keys can be rebound in Options → Controls → Key Binds → Goggles Head Tracking. The client tick
+ * reads presses through the {@code consume} methods, never through the mappings themselves.
  */
 public final class KeyBindings {
 
 	public static final Identifier CATEGORY_ID = Identifier.fromNamespaceAndPath(GogglesHead.MOD_ID, "main");
 
-	final KeyMapping recentre;
-	final KeyMapping toggle;
-	final KeyMapping reload;
-	final KeyMapping settings;
+	private final KeyMapping recentre;
+	private final KeyMapping toggle;
+	private final KeyMapping reload;
+	private final KeyMapping settings;
 
 	private KeyBindings(KeyMapping recentre, KeyMapping toggle, KeyMapping reload, KeyMapping settings) {
 		this.recentre = recentre;
@@ -36,5 +37,45 @@ public final class KeyBindings {
 
 	public List<KeyMapping> all() {
 		return List.of(recentre, toggle, reload, settings);
+	}
+
+	/** Consumes one queued press of the recentre key; false once none is left. */
+	boolean consumeRecentre() {
+		return recentre.consumeClick();
+	}
+
+	/**
+	 * Consumes every queued press of the tracking toggle key and returns whether tracking should
+	 * flip: two presses in one tick cancel out, so the config file is written at most once.
+	 */
+	boolean consumeToggle() {
+		boolean odd = false;
+		while (toggle.consumeClick()) {
+			odd = !odd;
+		}
+		return odd;
+	}
+
+	/** Consumes one queued press of the reload key; false once none is left. */
+	boolean consumeReload() {
+		return reload.consumeClick();
+	}
+
+	/** Consumes one queued press of the settings key; false once none is left. */
+	boolean consumeSettings() {
+		return settings.consumeClick();
+	}
+
+	/** Drops every queued recentre and toggle press, so they do not fire later; returns how many there were. */
+	int discardTrackingPresses() {
+		return discard(recentre) + discard(toggle);
+	}
+
+	private static int discard(KeyMapping key) {
+		int presses = 0;
+		while (key.consumeClick()) {
+			presses++;
+		}
+		return presses;
 	}
 }

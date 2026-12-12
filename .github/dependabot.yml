@@ -5,6 +5,11 @@
 # Mods and loaders built for one Minecraft version only get updates for the Minecraft version in
 # gradle.properties; porting to a new Minecraft version is manual (README). `./gradlew
 # dependencyUpdates` reports what Dependabot skips here.
+#
+# Security updates (turned on in the repository settings) open as soon as an alert is raised, not
+# weekly: one pull request per ecosystem with every fix, using the groups marked
+# `applies-to: security-updates`. They follow the same ignore rules, so they never move a loader
+# past the Minecraft version in gradle.properties.
 version: 2
 
 registries:
@@ -35,6 +40,10 @@ updates:
           - '*'
         exclude-patterns:
           - gradle-wrapper
+      gradle-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
     ignore:
       # Modrinth's Maven does not list versions; check the mods' pages on modrinth.com.
       - dependency-name: maven.modrinth:*
@@ -59,5 +68,9 @@ updates:
       include: scope
     groups:
       github-actions:
+        patterns:
+          - '*'
+      github-actions-security:
+        applies-to: security-updates
         patterns:
           - '*'

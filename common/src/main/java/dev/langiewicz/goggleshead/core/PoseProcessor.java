@@ -10,44 +10,39 @@ import java.util.Optional;
  */
 public final class PoseProcessor {
 
-	private static final long NANOS_PER_MILLI = 1_000_000L;
-
 	private PoseProcessor() {
 	}
 
 	/** Advances the pipeline by one frame. Never modifies {@code previous}. */
 	public static TrackerState step(TrackerState previous, Optional<TimedPose> latest, long nowNanos,
 			HeadTrackingConfig config) {
+		long timeoutNanos = config.timeoutNanos();
 		Optional<HeadPose> fresh = latest
-				.filter(timed -> config.enabled())
-				.filter(timed -> nowNanos - timed.receivedAtNanos() <= config.timeoutMs() * NANOS_PER_MILLI)
+				.filter(timed -> config.enabled() && timed.isFreshAt(nowNanos, timeoutNanos))
 				.map(TimedPose::pose);
 		if (fresh.isEmpty()) {
-			return inactive(previous, nowNanos);
+			return previous.inactiveAt(nowNanos);
 		}
 		HeadPose pose = fresh.get();
 		if (!previous.centred()) {
-			return new TrackerState(true, false, HeadOffset.ZERO, true, pose.pitch(), pose.roll(), pose.yaw(), 0,
-					nowNanos);
+			return TrackerState.centredOn(pose, nowNanos);
 		}
 		double relativeYaw = previous.relativeYaw() + AngleMath.wrapDegrees(pose.yaw() - previous.lastYaw());
 		HeadOffset head = new HeadOffset(relativeYaw, pose.pitch() - previous.centrePitch(),
 				AngleMath.wrapDegrees(pose.roll() - previous.centreRoll()));
 		HeadOffset target = toMinecraft(head, config);
+		long elapsedNanos = nowNanos - previous.lastFrameNanos();
 		// A frame gap longer than the timeout (game frozen, window dragged) is treated like lost tracking.
-		boolean continuous = previous.active()
-				&& nowNanos - previous.lastFrameNanos() <= config.timeoutMs() * NANOS_PER_MILLI;
+		boolean continuous = previous.active() && elapsedNanos <= timeoutNanos;
 		HeadOffset offset = continuous
-				? previous.offset().towards(target,
-						AngleMath.smoothingAlpha(nowNanos - previous.lastFrameNanos(), config.smoothingMs()))
+				? previous.offset().towards(target, AngleMath.smoothingAlpha(elapsedNanos, config.smoothingMs()))
 				: target;
-		return new TrackerState(true, continuous, offset, true, previous.centrePitch(), previous.centreRoll(),
-				pose.yaw(), relativeYaw, nowNanos);
+		return previous.tracked(pose, relativeYaw, offset, continuous, nowNanos);
 	}
 
 	/** Forgets the reference pose; the next fresh pose becomes "straight ahead". */
 	public static TrackerState recentre(TrackerState state) {
-		return new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, state.lastFrameNanos());
+		return state.recentred();
 	}
 
 	/**
@@ -60,11 +55,6 @@ public final class PoseProcessor {
 			return HeadOffset.ZERO;
 		}
 		return current.offset().minus(previous.offset());
-	}
-
-	private static TrackerState inactive(TrackerState previous, long nowNanos) {
-		return new TrackerState(false, false, HeadOffset.ZERO, previous.centred(), previous.centrePitch(),
-				previous.centreRoll(), previous.lastYaw(), previous.relativeYaw(), nowNanos);
 	}
 
 	/**

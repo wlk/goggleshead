@@ -280,6 +280,16 @@ class PoseProcessorTest {
 	}
 
 	@Test
+	void frameGapExactlyAtTheTimeoutKeepsContinuity() {
+		TrackerState state = step(centred(NO_SMOOTHING), pose(10, 0, 0), 10, 10, NO_SMOOTHING);
+		long gapMs = NO_SMOOTHING.timeoutMs();
+
+		TrackerState next = step(state, pose(50, 0, 0), 10 + gapMs, 10 + gapMs, NO_SMOOTHING);
+
+		assertTrue(next.continuous());
+	}
+
+	@Test
 	void turnDeltaIsDifferenceBetweenContinuousFrames() {
 		TrackerState a = step(centred(NO_SMOOTHING), pose(10, -5, 0), 10, 10, NO_SMOOTHING);
 		TrackerState b = step(a, pose(14, -7, 0), 20, 20, NO_SMOOTHING);

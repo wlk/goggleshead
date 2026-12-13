@@ -9,7 +9,6 @@ import eu.midnightdust.lib.config.MidnightConfig;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -123,21 +122,21 @@ public final class GogglesHead {
 		} else {
 			ignoreTrackingKeys(minecraft, current, bindings);
 		}
-		while (bindings.reload.consumeClick()) {
+		while (bindings.consumeReload()) {
 			showStatus(minecraft, current, Optional.of(reloadConfig()));
 		}
-		while (bindings.settings.consumeClick()) {
+		while (bindings.consumeSettings()) {
 			minecraft.gui.setScreen(settingsScreen(minecraft.gui.screen()));
 		}
 	}
 
 	private static void handleTrackingKeys(Minecraft minecraft, HeadTrackingController current,
 			KeyBindings bindings) {
-		while (bindings.recentre.consumeClick()) {
+		while (bindings.consumeRecentre()) {
 			current.recentre();
 			showStatus(minecraft, current, Optional.of(Component.translatable("goggleshead.message.recentred")));
 		}
-		if (pressedOddTimes(bindings.toggle)) {
+		if (bindings.consumeToggle()) {
 			saveConfig(current.config().withEnabled(!current.config().enabled()));
 			showStatus(minecraft, current, Optional.empty());
 		}
@@ -150,31 +149,11 @@ public final class GogglesHead {
 	 */
 	private static void ignoreTrackingKeys(Minecraft minecraft, HeadTrackingController current,
 			KeyBindings bindings) {
-		int dropped = discardClicks(bindings.recentre) + discardClicks(bindings.toggle);
+		int dropped = bindings.discardTrackingPresses();
 		if (dropped > 0) {
+			LOG.debug("{} recentre/toggle key presses ignored: the mod is switched off", dropped);
 			showStatus(minecraft, current, Optional.empty());
 		}
-	}
-
-	/** Consumes all queued presses and returns how many there were. */
-	private static int discardClicks(KeyMapping key) {
-		int presses = 0;
-		while (key.consumeClick()) {
-			presses++;
-		}
-		if (presses > 0) {
-			LOG.debug("{} ignored: the mod is switched off", key.getName());
-		}
-		return presses;
-	}
-
-	/** Consumes all queued presses; two presses in one tick cancel out, so the file is written at most once. */
-	private static boolean pressedOddTimes(KeyMapping key) {
-		boolean odd = false;
-		while (key.consumeClick()) {
-			odd = !odd;
-		}
-		return odd;
 	}
 
 	/** Stops the UDP listener; call when the client shuts down. */

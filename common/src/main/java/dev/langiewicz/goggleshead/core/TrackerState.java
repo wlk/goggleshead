@@ -35,4 +35,26 @@ public record TrackerState(
 	public static TrackerState initial() {
 		return new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, 0);
 	}
+
+	/** The first fresh pose becomes "straight ahead": active, but no offset yet. */
+	static TrackerState centredOn(HeadPose pose, long nowNanos) {
+		return new TrackerState(true, false, HeadOffset.ZERO, true, pose.pitch(), pose.roll(), pose.yaw(), 0, nowNanos);
+	}
+
+	/** A frame driven by {@code pose}, measured from this state's centre. */
+	TrackerState tracked(HeadPose pose, double unwrappedYaw, HeadOffset newOffset, boolean continues, long nowNanos) {
+		return new TrackerState(true, continues, newOffset, true, centrePitch, centreRoll, pose.yaw(), unwrappedYaw,
+				nowNanos);
+	}
+
+	/** A frame without a fresh pose: no offset, but the centre is kept for when poses return. */
+	TrackerState inactiveAt(long nowNanos) {
+		return new TrackerState(false, false, HeadOffset.ZERO, centred, centrePitch, centreRoll, lastYaw, relativeYaw,
+				nowNanos);
+	}
+
+	/** Forgets the centre, so the next fresh pose becomes "straight ahead"; keeps the frame time. */
+	TrackerState recentred() {
+		return new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, lastFrameNanos);
+	}
 }

@@ -48,7 +48,7 @@ public final class UdpPoseReceiver implements AutoCloseable {
 	@SuppressWarnings("PMD.CloseResource") // the socket is owned by the returned receiver and closed in close()
 	public static UdpPoseReceiver start(String host, int port, LongSupplier clock) {
 		String address = host + ":" + port;
-		Optional<InetAddress> bindAddress = HeadTrackingConfig.parseIpLiteral(host);
+		Optional<InetAddress> bindAddress = IpLiteral.parse(host);
 		if (bindAddress.isEmpty()) {
 			LOG.error("Head tracking disabled: bind address {} is not an IP address", host);
 			ReceiverStatus failure = ReceiverStatus.failed("bind address is not an IP address: " + host);

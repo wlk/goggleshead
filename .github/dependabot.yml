@@ -7,9 +7,12 @@
 # dependencyUpdates` reports what Dependabot skips here.
 #
 # Security updates (turned on in the repository settings) open as soon as an alert is raised, not
-# weekly: one pull request per ecosystem with every fix, using the groups marked
-# `applies-to: security-updates`. They follow the same ignore rules, so they never move a loader
-# past the Minecraft version in gradle.properties.
+# weekly: one pull request per ecosystem, using the groups marked `applies-to: security-updates`.
+# They follow the same ignore rules, so they never move a loader past the Minecraft version in
+# gradle.properties. They can only change versions this repository declares. Alerts on libraries
+# that Minecraft, a loader or the loaders' build tools bring in (Netty, Guava, LZ4, Log4j, JLine,
+# Commons Compress) fail with `security_update_dependency_not_found`: their fix comes with a
+# Minecraft or loader update, so dismiss them with that reason.
 version: 2
 
 registries:

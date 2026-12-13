@@ -197,7 +197,9 @@ and set the port to 4243 in the settings.
 ## Building from source
 
 Prerequisites: **JDK 25** (for example [Temurin](https://adoptium.net/) or `sdk install java 25-tem`)
-and Git. Gradle is not needed: the wrapper (`./gradlew`, Gradle 9.9.3) downloads it. Fabric Loom
+and Git. Gradle is not needed: the wrapper (`./gradlew`, Gradle 9.9.3) downloads it. Started from an
+older JDK (17 or newer), Gradle still runs the build on JDK 25 (`gradle/gradle-daemon-jvm.properties`),
+downloading one if none is installed. Fabric Loom
 and NeoForge's ModDevGradle download Minecraft and libraries on the first build (a few GB, cached
 in `~/.gradle`); NeoForge's tooling also needs a Java 21 runtime, which Gradle downloads by itself.
 

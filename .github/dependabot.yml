@@ -50,14 +50,16 @@ updates:
     ignore:
       # Modrinth's Maven does not list versions; check the mods' pages on modrinth.com.
       - dependency-name: maven.modrinth:*
-      # One version line for every Minecraft version ("0.169.0+26.3", then "0.170.0+26.4").
+      # One version line for every Minecraft version ("0.169.4+26.4", then "0.170.0+26.4.1").
       - dependency-name: net.fabricmc.fabric-api:fabric-api
-      # NeoForge 26.3.0.x and NeoForm 26.3-x are for Minecraft 26.3; 26.3.1.x / 26.3.1-x and up are
-      # for later Minecraft versions. Raise these bounds when porting (README).
+      # NeoForge 26.4.0.x and NeoForm 26.4-x are for Minecraft 26.4; 26.4.1.x / 26.4.1-x and up are
+      # for later Minecraft versions. Raise these bounds when porting (README). The "-alpha" lower
+      # bound also covers their pre-releases ("26.4.1.0-beta", "26.4.1-rc-1-1"), which Maven sorts
+      # before "26.4.1".
       - dependency-name: net.neoforged:neoforge
-        versions: ['[26.3.1,)']
+        versions: ['[26.4.1-alpha,)']
       - dependency-name: net.neoforged:neoform
-        versions: ['[26.3.1,)']
+        versions: ['[26.4.1-alpha,)']
       # Mixin annotations for common, matching the version both loaders bundle; update with them.
       - dependency-name: net.fabricmc:sponge-mixin
 

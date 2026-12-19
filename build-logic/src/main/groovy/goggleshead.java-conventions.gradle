@@ -29,7 +29,16 @@ repositories {
 			includeGroup 'maven.modrinth'
 		}
 	}
-	mavenCentral()
+	// Fabric and NeoForge artifacts come from the loaders' own Maven repositories, which Loom and
+	// ModDevGradle add after this one. Gradle asks the repositories in order and only moves on
+	// when one does not have a module, so without this filter every new loader version is looked
+	// up on Maven Central first, and a rate limit there (HTTP 429) fails the build.
+	mavenCentral {
+		content {
+			excludeGroupAndSubgroups 'net.fabricmc'
+			excludeGroupAndSubgroups 'net.neoforged'
+		}
+	}
 }
 
 java {

@@ -361,8 +361,9 @@ Mod Menu and Placeholder API. Then raise the minimum versions in `gradle.propert
 versions for the new Minecraft, and the NeoForge and NeoForm bounds in `.github/dependabot.yml`.
 The mixins target Minecraft internals (`Camera.alignWithEntity` and
 `MouseHandler.handleAccumulatedMovement`, on both loaders); if those change, the game reports a
-mixin error at startup. `./gradlew :fabric:runClientGameTest :neoforge:runE2e` verifies the whole
-chain on both loaders after an update.
+mixin error at startup. `./gradlew :fabric:runClientGameTest` and then `./gradlew :neoforge:runE2e`
+verify the whole chain on both loaders after an update. Run them one after the other, not in one
+Gradle call: the build runs projects in parallel, and both clients listen on UDP port 4242.
 
 ## Limitations
 

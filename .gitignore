@@ -41,3 +41,6 @@ replay_*.log
 
 # Minecraft log4j output when tests/PIT load game libraries
 logs/
+
+# direnv file with MODRINTH_TOKEN for `./gradlew modrinth`
+.envrc

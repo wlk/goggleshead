@@ -1,5 +1,9 @@
 # Goggles Head Tracking for Minecraft
 
+[![Download on Modrinth](https://img.shields.io/badge/Modrinth-Download-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/goggleshead)
+
+**Download: <https://modrinth.com/mod/goggleshead>** (Fabric and NeoForge)
+
 ![Goggles Head Tracking: look around by turning your head, with any opentrack UDP tracker.](docs/images/promo.png)
 
 A client-side mod for **Minecraft Java Edition 26.4** on [Fabric](https://fabricmc.net/) and

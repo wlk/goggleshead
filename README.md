@@ -2,7 +2,7 @@
 
 ![Goggles Head Tracking: look around by turning your head, with any opentrack UDP tracker.](docs/images/promo.png)
 
-A client-side mod for **Minecraft Java Edition 26.3** on [Fabric](https://fabricmc.net/) and
+A client-side mod for **Minecraft Java Edition 26.4** on [Fabric](https://fabricmc.net/) and
 [NeoForge](https://neoforged.net/) that lets you look around by turning your head.
 
 It works with **any head tracker that speaks the [opentrack](https://github.com/opentrack/opentrack)
@@ -66,16 +66,16 @@ shramko-goggles-link produces the data for DJI Goggles 3 is documented in detail
 
 | What | Version |
 |---|---|
-| Minecraft Java Edition | 26.3 |
-| Mod loader | **either** [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer with [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3, **or** [NeoForge](https://neoforged.net/) 26.3.0.119 or newer |
-| [MidnightLib](https://modrinth.com/mod/midnightlib) | 1.10.0 or newer for 26.3, matching your loader (stores the config and draws the settings screen) |
+| Minecraft Java Edition | 26.4 |
+| Mod loader | **either** [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer with [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4, **or** [NeoForge](https://neoforged.net/) 26.4.0.34-beta or newer |
+| [MidnightLib](https://modrinth.com/mod/midnightlib) | 1.10.0 or newer for 26.4, matching your loader (stores the config and draws the settings screen) |
 | [Mod Menu](https://modrinth.com/mod/modmenu) | Fabric only, optional: adds a *Configure* button to the mod list (NeoForge has one built in) |
 | Java | 25 (bundled with the official launcher for Minecraft 26.x) |
 | Head tracker | Anything that sends opentrack UDP packets, see [Supported trackers](#supported-trackers). For example DJI Goggles 3 with [shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) (Windows installer, or its macOS / Linux ports; its launchers always enable head tracking). |
 
 ## Install
 
-1. Install a loader for Minecraft 26.3: the [Fabric installer](https://fabricmc.net/use/installer/)
+1. Install a loader for Minecraft 26.4: the [Fabric installer](https://fabricmc.net/use/installer/)
    or the [NeoForge installer](https://neoforged.net/).
 2. Download the file for your loader from [Modrinth](https://modrinth.com/mod/goggleshead) (or
    [build it](#building-from-source)) and put it into your `mods` folder together with its
@@ -222,7 +222,7 @@ Run a development client with the mod and MidnightLib (plus Mod Menu on Fabric) 
 ```
 
 IntelliJ IDEA: *File → Open* the project folder; Loom and ModDevGradle generate run
-configurations. Minecraft 26.3 is not obfuscated, so the game's classes have their real names.
+configurations. Minecraft 26.4 is not obfuscated, so the game's classes have their real names.
 
 ### Quality tooling
 
@@ -335,17 +335,17 @@ Versions live in two places:
 the Gradle wrapper and the GitHub Actions; the build workflow checks each one, including both
 game clients. Updates are grouped into one pull request for the Minecraft toolchain (Loom, Fabric
 Loader, ModDevGradle, NeoForge, NeoForm), one for everything else, and one for the Gradle wrapper.
-Dependabot keeps NeoForge and NeoForm on Minecraft 26.3 and does not track:
+Dependabot keeps NeoForge and NeoForm on Minecraft 26.4 and does not track:
 
 - **Fabric API**: its version line runs across Minecraft versions, so Dependabot cannot tell a
-  26.3 build from a 26.4 one. `./gradlew dependencyUpdates` lists only the builds for the
+  26.4 build from a 26.4.1 one. `./gradlew dependencyUpdates` lists only the builds for the
   Minecraft version in `gradle.properties`.
 - **Mixin** (`sponge-mixin`): must match the version both loaders bundle, so update it together
   with them; `./gradlew dependencyUpdates` lists newer versions.
 - **MidnightLib, Mod Menu, Placeholder API**: Modrinth's Maven does not list versions; check their
   Modrinth pages ([MidnightLib](https://modrinth.com/mod/midnightlib/versions),
   [Mod Menu](https://modrinth.com/mod/modmenu/versions),
-  [Placeholder API](https://modrinth.com/mod/placeholder-api/versions)), filtered to 26.3.
+  [Placeholder API](https://modrinth.com/mod/placeholder-api/versions)), filtered to 26.4.
 
 The [dependency-submission](.github/workflows/dependency-submission.yml) workflow sends the full
 dependency graph to GitHub on every push to `main`, so Dependabot alerts also cover transitive
@@ -361,8 +361,9 @@ Mod Menu and Placeholder API. Then raise the minimum versions in `gradle.propert
 versions for the new Minecraft, and the NeoForge and NeoForm bounds in `.github/dependabot.yml`.
 The mixins target Minecraft internals (`Camera.alignWithEntity` and
 `MouseHandler.handleAccumulatedMovement`, on both loaders); if those change, the game reports a
-mixin error at startup. `./gradlew :fabric:runClientGameTest :neoforge:runE2e` verifies the whole
-chain on both loaders after an update.
+mixin error at startup. `./gradlew :fabric:runClientGameTest` and then `./gradlew :neoforge:runE2e`
+verify the whole chain on both loaders after an update. Run them one after the other, not in one
+Gradle call: the build runs projects in parallel, and both clients listen on UDP port 4242.
 
 ## Limitations
 

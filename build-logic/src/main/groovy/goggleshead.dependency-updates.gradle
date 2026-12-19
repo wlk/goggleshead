@@ -23,9 +23,9 @@ def isUnstable = { String version ->
 	version =~ /(?i)[.\-+_](alpha|beta|rc|cr|pre|snapshot|ea|m)(\d|[.\-_+]|$)/
 }
 
-// Versions built for one Minecraft version name it, at the end (Fabric API "0.168.0+26.3") or at
-// the start (NeoForge "26.3.0.119" with the hotfix number, NeoForm "26.3-1"). A candidate must name
-// the same Minecraft version: porting to a new Minecraft version is a manual change (README).
+// Versions built for one Minecraft version name it, at the end (Fabric API "0.169.4+26.4") or at
+// the start (NeoForge "26.4.0.34-beta" with the hotfix number, NeoForm "26.4-1"). A candidate must
+// name the same Minecraft version: porting to a new Minecraft version is a manual change (README).
 def minecraftPrefixes = [
 		minecraftVersion.count('.') == 1 ? "${minecraftVersion}.0." : "${minecraftVersion}.",
 		"${minecraftVersion}-",

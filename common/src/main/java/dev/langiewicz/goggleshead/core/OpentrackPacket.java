@@ -54,7 +54,8 @@ public final class OpentrackPacket {
 				&& isAngle(pose.roll());
 	}
 
+	/** False for NaN and the infinities too: no comparison with them holds. */
 	private static boolean isAngle(double degrees) {
-		return Double.isFinite(degrees) && Math.abs(degrees) <= MAX_ABS_ANGLE;
+		return Math.abs(degrees) <= MAX_ABS_ANGLE;
 	}
 }

@@ -28,18 +28,16 @@ class HeadTrackingControllerTest {
 
 	/** Records every listener the controller opens; each one binds a free loopback port. */
 	private final List<UdpPoseReceiver> started = new ArrayList<>();
-	private final ReceiverFactory receivers = (address, port) -> {
-		UdpPoseReceiver receiver = UdpPoseReceiver.start(address, ANY_FREE_PORT, System::nanoTime);
-		started.add(receiver);
-		return receiver;
-	};
+	private final ReceiverFactory receivers = (address, port) -> start(address, ANY_FREE_PORT);
 
 	/** Like {@link #receivers} but binds the configured port, so a test can occupy it first. */
-	private final ReceiverFactory receiversOnTheConfiguredPort = (address, port) -> {
+	private final ReceiverFactory receiversOnTheConfiguredPort = this::start;
+
+	private UdpPoseReceiver start(String address, int port) {
 		UdpPoseReceiver receiver = UdpPoseReceiver.start(address, port, System::nanoTime);
 		started.add(receiver);
 		return receiver;
-	};
+	}
 
 	@AfterEach
 	void closeListeners() {

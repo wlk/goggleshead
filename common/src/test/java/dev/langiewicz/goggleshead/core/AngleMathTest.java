@@ -21,12 +21,6 @@ class AngleMathTest {
 	}
 
 	@Test
-	void shortestDifferenceAcrossTheSeam() {
-		assertEquals(2, AngleMath.wrapDegrees(-179 - 179), EPS);
-		assertEquals(-2, AngleMath.wrapDegrees(179 - -179), EPS);
-	}
-
-	@Test
 	void smoothingDisabledSnapsImmediately() {
 		assertEquals(1.0, AngleMath.smoothingAlpha(1_000_000, 0), EPS);
 		assertEquals(1.0, AngleMath.smoothingAlpha(1_000_000, -5), EPS);

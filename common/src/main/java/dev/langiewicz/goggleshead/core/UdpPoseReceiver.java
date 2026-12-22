@@ -31,13 +31,21 @@ public final class UdpPoseReceiver implements AutoCloseable {
 	private final AtomicLong accepted = new AtomicLong();
 	private final AtomicLong rejected = new AtomicLong();
 	private final LongSupplier clock;
+	/** Null when binding failed; then there is no listener thread either. */
 	private final DatagramSocket socket;
-	private final AtomicReference<Thread> listener = new AtomicReference<>();
+	private final Thread listener;
 
 	private UdpPoseReceiver(DatagramSocket socket, ReceiverStatus initial, LongSupplier clock) {
 		this.socket = socket;
 		this.status = new AtomicReference<>(initial);
 		this.clock = clock;
+		this.listener = socket == null ? null : listenerThread(socket.getLocalPort());
+	}
+
+	private Thread listenerThread(int port) {
+		Thread thread = new Thread(this::receiveLoop, "goggleshead-udp-" + port);
+		thread.setDaemon(true);
+		return thread;
 	}
 
 	/**
@@ -65,10 +73,7 @@ public final class UdpPoseReceiver implements AutoCloseable {
 		}
 		String bound = host + ":" + socket.getLocalPort();
 		UdpPoseReceiver receiver = new UdpPoseReceiver(socket, ReceiverStatus.listening(bound), clock);
-		Thread thread = new Thread(receiver::receiveLoop, "goggleshead-udp-" + socket.getLocalPort());
-		thread.setDaemon(true);
-		receiver.listener.set(thread);
-		thread.start();
+		receiver.listener.start();
 		LOG.info("Listening for goggles head tracking on UDP {}", bound);
 		return receiver;
 	}
@@ -109,10 +114,9 @@ public final class UdpPoseReceiver implements AutoCloseable {
 	 * it wakes up after {@code close()}; waiting for it makes closing synchronous on every OS.
 	 */
 	private void awaitListenerExit() {
-		Thread thread = listener.get(); // set by start() before it returns a receiver with a socket
 		try {
-			if (!thread.join(CLOSE_TIMEOUT)) {
-				LOG.warn("UDP listener {} did not stop within {} ms", thread.getName(), CLOSE_TIMEOUT.toMillis());
+			if (!listener.join(CLOSE_TIMEOUT)) {
+				LOG.warn("UDP listener {} did not stop within {} ms", listener.getName(), CLOSE_TIMEOUT.toMillis());
 			}
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();

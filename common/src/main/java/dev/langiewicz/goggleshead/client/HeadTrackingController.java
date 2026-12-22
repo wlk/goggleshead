@@ -23,7 +23,7 @@ import net.minecraft.client.player.LocalPlayer;
  * <p>While the mod is switched off ({@link HeadTrackingConfig#modEnabled()}) there is no UDP
  * listener and every hook returns without touching the game.
  */
-// The controller owns the listener and closes it in switchOff(); locals are snapshots of the volatile field.
+// The controller owns the listener and closes it in stop(); locals are snapshots of the volatile field.
 @SuppressWarnings("PMD.CloseResource")
 public final class HeadTrackingController {
 
@@ -110,7 +110,7 @@ public final class HeadTrackingController {
 		HeadTrackingConfig previous = config;
 		config = updated;
 		if (!updated.modEnabled()) {
-			return switchOff();
+			return stop();
 		}
 		boolean sameExceptTrackingSwitch = previous.sameExceptEnabled(updated);
 		if (!sameExceptTrackingSwitch) {
@@ -128,8 +128,8 @@ public final class HeadTrackingController {
 		return true;
 	}
 
-	/** Closes the listener and forgets the head pose; returns false if it was already off. */
-	private boolean switchOff() {
+	/** Closes the UDP listener and forgets the head pose; returns false if it was already off. */
+	public boolean stop() {
 		UdpPoseReceiver current = receiver;
 		if (current == null) {
 			return false;
@@ -159,11 +159,6 @@ public final class HeadTrackingController {
 	/** The UDP listener; empty while the mod is switched off. */
 	public Optional<UdpPoseReceiver> receiver() {
 		return Optional.ofNullable(receiver);
-	}
-
-	/** Stops the UDP listener. */
-	public void stop() {
-		switchOff();
 	}
 
 	private static boolean isListening(UdpPoseReceiver listener) {

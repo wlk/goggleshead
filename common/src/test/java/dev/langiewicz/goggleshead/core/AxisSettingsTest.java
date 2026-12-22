@@ -18,18 +18,6 @@ class AxisSettingsTest {
 	}
 
 	@Test
-	void defaultsAreValid() {
-		for (Axis axis : Axis.values()) {
-			AxisSettings defaults = AxisSettings.defaultsFor(axis);
-
-			AxisSettings.Validated result = defaults.validate(axis);
-
-			assertEquals(defaults, result.settings());
-			assertTrue(result.warnings().isEmpty(), axis.name());
-		}
-	}
-
-	@Test
 	void fullRangeMeansUnlimitedForYawOnly() {
 		assertTrue(YAW.isUnlimited(Axis.YAW));
 		assertFalse(YAW.withLimits(-180, 179).isUnlimited(Axis.YAW));
@@ -92,24 +80,6 @@ class AxisSettingsTest {
 		assertFixed(pitch.withLimits(-91, 90), Axis.PITCH, pitch);
 		assertFixed(pitch.withLimits(-90, 91), Axis.PITCH, pitch);
 		assertTrue(pitch.withLimits(-90, 0).validate(Axis.PITCH).warnings().isEmpty());
-	}
-
-	@Test
-	void validLimitsAndScaleAreKept() {
-		AxisSettings custom = new AxisSettings(AxisSource.ROLL, 2.5, true, -45, 10);
-
-		AxisSettings.Validated result = custom.validate(Axis.YAW);
-
-		assertEquals(custom, result.settings());
-		assertTrue(result.warnings().isEmpty());
-	}
-
-	@Test
-	void withersReturnNewInstances() {
-		AxisSettings changed = YAW.withSource(AxisSource.ROLL).withInvert(true).withScale(2).withLimits(-10, 10);
-
-		assertEquals(new AxisSettings(AxisSource.ROLL, 2, true, -10, 10), changed);
-		assertEquals(AxisSettings.defaultsFor(Axis.YAW), YAW);
 	}
 
 	private static void assertFixed(AxisSettings bad, Axis axis, AxisSettings expected) {

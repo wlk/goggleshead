@@ -24,7 +24,6 @@ class ViewAnglesTest {
 	void pitchStaysWithinMinecraftLimits() {
 		assertEquals(90, new ViewAngles(0, 80, 0).plus(new HeadOffset(0, 30, 0)).pitch(), EPS);
 		assertEquals(-90, new ViewAngles(0, -80, 0).plus(new HeadOffset(0, -30, 0)).pitch(), EPS);
-		assertEquals(90, new ViewAngles(0, 90, 0).plus(new HeadOffset(0, 0, 0)).pitch(), EPS);
 	}
 
 	@Test

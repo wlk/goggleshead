@@ -85,8 +85,8 @@ public final class GogglesHead {
 	 */
 	public static Component reloadConfig() {
 		requireClientThread();
-		HeadTrackingConfig.Validated loaded = logged(GogglesHeadConfig.reload());
-		applySaved(loaded);
+		HeadTrackingConfig.Validated loaded = GogglesHeadConfig.reload();
+		applySaved(loaded); // also logs the warnings
 		String key = loaded.warnings().isEmpty()
 				? "goggleshead.message.reloaded"
 				: "goggleshead.message.reloaded_with_problems";

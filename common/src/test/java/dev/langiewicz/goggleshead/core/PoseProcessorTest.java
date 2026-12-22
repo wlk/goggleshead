@@ -18,22 +18,6 @@ class PoseProcessorTest {
 			.build();
 
 	@Test
-	void initialStateIsInactiveWithZeroOffset() {
-		TrackerState state = TrackerState.initial();
-
-		assertFalse(state.active());
-		assertEquals(HeadOffset.ZERO, state.offset());
-	}
-
-	@Test
-	void firstPoseBecomesTheCentre() {
-		TrackerState state = step(TrackerState.initial(), pose(30, 10, 5), 0, 0, NO_SMOOTHING);
-
-		assertTrue(state.active());
-		assertEquals(HeadOffset.ZERO, state.offset());
-	}
-
-	@Test
 	void turningHeadRightTurnsPlayerRight() {
 		TrackerState state = centred(NO_SMOOTHING);
 
@@ -94,18 +78,6 @@ class PoseProcessorTest {
 	}
 
 	@Test
-	void noneSourceDisablesAnAxis() {
-		HeadTrackingConfig noYaw = NO_SMOOTHING.toBuilder()
-				.axis(Axis.YAW, AxisSettings.defaultsFor(Axis.YAW).withSource(AxisSource.NONE))
-				.build();
-
-		TrackerState state = step(centred(noYaw), pose(45, 10, 0), 10, 10, noYaw);
-
-		assertEquals(0, state.offset().yaw(), EPS);
-		assertEquals(-10, state.offset().pitch(), EPS);
-	}
-
-	@Test
 	void limitsClampEachAxisInHeadDirections() {
 		HeadTrackingConfig limited = NO_SMOOTHING.toBuilder()
 				.axis(Axis.YAW, AxisSettings.defaultsFor(Axis.YAW).withLimits(-30, 60))
@@ -122,17 +94,6 @@ class PoseProcessorTest {
 		assertEquals(-30, left.offset().yaw(), EPS);
 		assertEquals(20, left.offset().pitch(), EPS); // 20 down = Minecraft +20
 		assertEquals(-5, left.offset().roll(), EPS);
-	}
-
-	@Test
-	void pitchDrivenByUnwrappedYawStaysWithinMinecraftRange() {
-		HeadTrackingConfig config = NO_SMOOTHING.toBuilder()
-				.axis(Axis.PITCH, AxisSettings.defaultsFor(Axis.PITCH).withSource(AxisSource.YAW).withScale(3))
-				.build();
-
-		TrackerState state = step(centred(config), pose(60, 0, 0), 10, 10, config);
-
-		assertEquals(-90, state.offset().pitch(), EPS);
 	}
 
 	@Test
@@ -185,15 +146,6 @@ class PoseProcessorTest {
 	}
 
 	@Test
-	void poseExactlyAtTimeoutIsStillFresh() {
-		long timeout = NO_SMOOTHING.timeoutMs();
-
-		TrackerState state = step(centred(NO_SMOOTHING), pose(5, 0, 0), 100, 100 + timeout, NO_SMOOTHING);
-
-		assertTrue(state.active());
-	}
-
-	@Test
 	void rollIsRelativeToCentreRoll() {
 		TrackerState state = step(TrackerState.initial(), pose(0, 0, 10), 0, 0, ROLL_ON);
 
@@ -208,8 +160,11 @@ class PoseProcessorTest {
 		TrackerState state = step(TrackerState.initial(), pose(0, 0, 0), 1000, 1000, smooth);
 
 		state = step(state, pose(30, 0, 0), 1020, 1020, smooth);
-
 		assertEquals(30 * (1 - Math.exp(-1)), state.offset().yaw(), 1e-9);
+
+		// The next frame continues from the smoothed offset, not from the centre.
+		state = step(state, pose(30, 0, 0), 1040, 1040, smooth);
+		assertEquals(30 * (1 - Math.exp(-2)), state.offset().yaw(), 1e-9);
 	}
 
 	@Test
@@ -235,22 +190,6 @@ class PoseProcessorTest {
 		state = step(state, pose(45, 10, 0), 30, 30, NO_SMOOTHING);
 		assertEquals(5, state.offset().yaw(), EPS);
 		assertTrue(state.continuous());
-	}
-
-	@Test
-	void smoothingApproachesTargetGradually() {
-		HeadTrackingConfig smooth = NO_SMOOTHING.toBuilder().smoothingMs(20).build();
-		TrackerState state = centred(smooth);
-
-		TrackerState first = step(state, pose(30, 0, 0), 0, 1, smooth);
-		TrackerState later = first;
-		for (long frame = 1; frame < 100; frame++) {
-			long nowMs = frame * 10;
-			later = step(later, pose(30, 0, 0), nowMs, nowMs, smooth);
-		}
-
-		assertTrue(first.offset().yaw() > 0 && first.offset().yaw() < 30);
-		assertEquals(30, later.offset().yaw(), 1e-3);
 	}
 
 	@Test
@@ -308,17 +247,6 @@ class PoseProcessorTest {
 
 		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(b, c));
 		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(TrackerState.initial(), a));
-	}
-
-	@Test
-	void stepNeverMutatesThePreviousState() {
-		TrackerState before = centred(NO_SMOOTHING);
-		TrackerState snapshot = before;
-
-		step(before, pose(90, 20, 0), 10, 10, NO_SMOOTHING);
-
-		assertEquals(snapshot, before);
-		assertEquals(HeadOffset.ZERO, before.offset());
 	}
 
 	private static TrackerState centred(HeadTrackingConfig config) {

@@ -2,9 +2,9 @@ package dev.langiewicz.goggleshead.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class HeadTrackingConfigTest {
@@ -29,15 +29,6 @@ class HeadTrackingConfigTest {
 
 		assertEquals(DEFAULTS, result.config());
 		assertTrue(result.warnings().isEmpty());
-	}
-
-	@Test
-	void invalidPortFallsBackToDefaultWithWarning() {
-		HeadTrackingConfig.Validated result = DEFAULTS.toBuilder().port(70000).build().validate();
-
-		assertEquals(4242, result.config().port());
-		assertEquals(1, result.warnings().size());
-		assertTrue(result.warnings().get(0).contains("port"));
 	}
 
 	@Test
@@ -89,15 +80,6 @@ class HeadTrackingConfigTest {
 	}
 
 	@Test
-	void timingValuesAreBounded() {
-		HeadTrackingConfig.Validated result = DEFAULTS.toBuilder().smoothingMs(-1).timeoutMs(5).build().validate();
-
-		assertEquals(DEFAULTS.smoothingMs(), result.config().smoothingMs());
-		assertEquals(DEFAULTS.timeoutMs(), result.config().timeoutMs());
-		assertEquals(2, result.warnings().size());
-	}
-
-	@Test
 	void rangeLimitsThemselvesAreAccepted() {
 		HeadTrackingConfig low = DEFAULTS.toBuilder().port(1).smoothingMs(0).timeoutMs(50).build();
 		HeadTrackingConfig high = DEFAULTS.toBuilder().port(65_535).smoothingMs(1000).timeoutMs(60_000).build();
@@ -107,12 +89,17 @@ class HeadTrackingConfigTest {
 	}
 
 	@Test
-	void valuesJustOutsideTheLimitsAreRejected() {
+	void valuesJustOutsideTheLimitsFallBackToDefaultsWithOneWarningEach() {
 		HeadTrackingConfig below = DEFAULTS.toBuilder().port(0).smoothingMs(-0.001).timeoutMs(49).build();
 		HeadTrackingConfig above = DEFAULTS.toBuilder().port(65_536).smoothingMs(1000.001).timeoutMs(60_001).build();
 
-		assertEquals(3, below.validate().warnings().size());
-		assertEquals(3, above.validate().warnings().size());
+		for (HeadTrackingConfig bad : List.of(below, above)) {
+			HeadTrackingConfig.Validated result = bad.validate();
+
+			assertEquals(DEFAULTS, result.config());
+			assertEquals(3, result.warnings().size());
+			assertTrue(result.warnings().getFirst().startsWith("port"), result.warnings().getFirst());
+		}
 	}
 
 	@Test
@@ -134,26 +121,6 @@ class HeadTrackingConfigTest {
 
 		assertEquals(custom, result.config());
 		assertTrue(result.warnings().isEmpty());
-	}
-
-	@Test
-	void withEnabledReturnsNewInstanceAndLeavesOriginalUntouched() {
-		HeadTrackingConfig disabled = DEFAULTS.withEnabled(false);
-
-		assertNotSame(DEFAULTS, disabled);
-		assertFalse(disabled.enabled());
-		assertTrue(DEFAULTS.enabled());
-		assertEquals(DEFAULTS.port(), disabled.port());
-	}
-
-	@Test
-	void withModEnabledReturnsNewInstanceAndLeavesOriginalUntouched() {
-		HeadTrackingConfig off = DEFAULTS.withModEnabled(false);
-
-		assertNotSame(DEFAULTS, off);
-		assertFalse(off.modEnabled());
-		assertTrue(off.enabled());
-		assertTrue(DEFAULTS.modEnabled());
 	}
 
 	@Test

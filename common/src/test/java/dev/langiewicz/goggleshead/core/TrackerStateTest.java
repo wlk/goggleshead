@@ -2,7 +2,6 @@ package dev.langiewicz.goggleshead.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -46,16 +45,15 @@ class TrackerStateTest {
 
 		TrackerState state = tracked.recentred();
 
-		assertFalse(state.centred());
-		assertFalse(state.active());
 		assertEquals(new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, LATER), state);
 	}
 
 	@Test
-	void initialStateHasNoCentre() {
+	void initialStateIsInactiveWithNoCentreAndNoOffset() {
 		TrackerState state = TrackerState.initial();
 
+		assertFalse(state.active());
 		assertFalse(state.centred());
-		assertTrue(state.offset().isZero());
+		assertEquals(HeadOffset.ZERO, state.offset());
 	}
 }

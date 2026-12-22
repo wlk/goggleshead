@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.langiewicz.goggleshead.core.TrackingStatus;
@@ -24,6 +23,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -151,24 +151,20 @@ class TranslationsTest {
 
 	private static List<String> placeholders(String text) {
 		Matcher matcher = PLACEHOLDER.matcher(text);
-		return matcher.results().map(match -> match.group()).sorted().toList();
+		return matcher.results().map(MatchResult::group).sorted().toList();
 	}
 
 	private static Map<String, String> load(String language) {
-		String path = LANG_DIR + language + ".json";
+		String path = LANG_DIR + language + JSON;
 		try (InputStream in = TranslationsTest.class.getResourceAsStream(path)) {
 			assertNotNull(in, "missing " + path);
 			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
 				JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-				return json.entrySet().stream()
-						.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> text(entry.getValue())));
+				return json.entrySet().stream().collect(
+						Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().getAsString()));
 			}
 		} catch (IOException e) {
 			throw new IllegalStateException("cannot read " + path, e);
 		}
-	}
-
-	private static String text(JsonElement value) {
-		return value.getAsString();
 	}
 }

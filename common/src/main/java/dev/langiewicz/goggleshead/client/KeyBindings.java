@@ -49,11 +49,7 @@ public final class KeyBindings {
 	 * flip: two presses in one tick cancel out, so the config file is written at most once.
 	 */
 	boolean consumeToggle() {
-		boolean odd = false;
-		while (toggle.consumeClick()) {
-			odd = !odd;
-		}
-		return odd;
+		return drain(toggle) % 2 != 0;
 	}
 
 	/** Consumes one queued press of the reload key; false once none is left. */
@@ -68,10 +64,11 @@ public final class KeyBindings {
 
 	/** Drops every queued recentre and toggle press, so they do not fire later; returns how many there were. */
 	int discardTrackingPresses() {
-		return discard(recentre) + discard(toggle);
+		return drain(recentre) + drain(toggle);
 	}
 
-	private static int discard(KeyMapping key) {
+	/** Consumes every queued press of {@code key} and returns how many there were. */
+	private static int drain(KeyMapping key) {
 		int presses = 0;
 		while (key.consumeClick()) {
 			presses++;

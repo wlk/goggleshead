@@ -83,8 +83,8 @@ public final class HeadTrackingController {
 	/** Extra rotation for the first-person camera on top of the player's own rotation. */
 	public HeadOffset cameraOffset() {
 		TrackerState current = state;
-		if (receiver == null || !current.active()) {
-			return HeadOffset.ZERO;
+		if (!current.active()) {
+			return HeadOffset.ZERO; // also while the mod is switched off: stop() resets the state
 		}
 		HeadOffset offset = current.offset();
 		return config.mode() == TrackingMode.CAMERA
@@ -93,8 +93,9 @@ public final class HeadTrackingController {
 				: new HeadOffset(0, 0, offset.roll());
 	}
 
+	/** Forgets the reference pose; the next fresh pose becomes "straight ahead". */
 	public void recentre() {
-		state = PoseProcessor.recentre(state);
+		state = TrackerState.initial();
 	}
 
 	/**
@@ -114,7 +115,7 @@ public final class HeadTrackingController {
 		}
 		boolean sameExceptTrackingSwitch = previous.sameExceptEnabled(updated);
 		if (!sameExceptTrackingSwitch) {
-			state = PoseProcessor.recentre(state);
+			recentre();
 		}
 		boolean toggled = sameExceptTrackingSwitch && previous.enabled() != updated.enabled();
 		UdpPoseReceiver current = receiver;

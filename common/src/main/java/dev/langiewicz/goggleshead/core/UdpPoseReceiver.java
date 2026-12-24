@@ -28,7 +28,6 @@ public final class UdpPoseReceiver implements AutoCloseable {
 
 	private final AtomicReference<TimedPose> latest = new AtomicReference<>();
 	private final AtomicReference<ReceiverStatus> status;
-	private final AtomicLong accepted = new AtomicLong();
 	private final AtomicLong rejected = new AtomicLong();
 	private final LongSupplier clock;
 	/** Null when binding failed; then there is no listener thread either. */
@@ -91,10 +90,6 @@ public final class UdpPoseReceiver implements AutoCloseable {
 		return socket == null ? -1 : socket.getLocalPort();
 	}
 
-	public long acceptedPackets() {
-		return accepted.get();
-	}
-
 	public long rejectedPackets() {
 		return rejected.get();
 	}
@@ -144,7 +139,6 @@ public final class UdpPoseReceiver implements AutoCloseable {
 		Optional<HeadPose> pose = OpentrackPacket.parse(packet.getData(), packet.getOffset(), packet.getLength());
 		if (pose.isPresent()) {
 			latest.set(new TimedPose(pose.get(), clock.getAsLong()));
-			accepted.incrementAndGet();
 		} else if (rejected.incrementAndGet() == 1) {
 			LOG.warn("Ignoring malformed head tracking packet from {} ({} bytes, expected {})",
 					packet.getSocketAddress(), packet.getLength(), OpentrackPacket.SIZE);

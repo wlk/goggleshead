@@ -72,21 +72,20 @@ public record AxisSettings(AxisSource source, double scale, boolean invert, doub
 	}
 
 	/**
+	 * Angle for {@code axis} in head convention: source angle, inverted and scaled, then clamped to
+	 * the limits unless the axis is unlimited.
+	 */
+	public double map(Axis axis, HeadOffset head) {
+		double sign = invert ? -1 : 1;
+		double angle = sign * scale * source.select(head);
+		return isUnlimited(axis) ? angle : Math.clamp(angle, min, max);
+	}
+
+	/**
 	 * True for a yaw axis whose limits cover the whole circle: yaw is then never clamped, so full
 	 * turns on a swivel chair keep turning the player. Pitch and roll are always clamped.
 	 */
-	public boolean isUnlimited(Axis axis) {
+	private boolean isUnlimited(Axis axis) {
 		return axis == Axis.YAW && min <= -axis.limit() && max >= axis.limit();
-	}
-
-	/** Clamps a head-convention angle to the limits, unless the axis is unlimited. */
-	public double clamp(Axis axis, double value) {
-		return isUnlimited(axis) ? value : Math.clamp(value, min, max);
-	}
-
-	/** Angle for {@code axis} in head convention: source angle, inverted and scaled, then limited. */
-	public double map(Axis axis, HeadOffset head) {
-		double sign = invert ? -1 : 1;
-		return clamp(axis, sign * scale * source.select(head));
 	}
 }

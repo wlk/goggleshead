@@ -1,7 +1,6 @@
 package dev.langiewicz.goggleshead.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -18,30 +17,19 @@ class AxisSettingsTest {
 	}
 
 	@Test
-	void fullRangeMeansUnlimitedForYawOnly() {
-		assertTrue(YAW.isUnlimited(Axis.YAW));
-		assertFalse(YAW.withLimits(-180, 179).isUnlimited(Axis.YAW));
-		assertFalse(YAW.withLimits(-179, 180).isUnlimited(Axis.YAW));
-		assertFalse(AxisSettings.defaultsFor(Axis.PITCH).isUnlimited(Axis.PITCH));
-		assertFalse(AxisSettings.defaultsFor(Axis.ROLL).isUnlimited(Axis.ROLL));
-	}
+	void onlyYawWithTheFullRangeIsUnlimited() {
+		// Unwrapped yaw exceeds one turn on a swivel chair, and any axis can be driven by it.
+		HeadOffset right = new HeadOffset(400, 0, 0);
+		HeadOffset left = new HeadOffset(-400, 0, 0);
+		AxisSettings pitch = AxisSettings.defaultsFor(Axis.PITCH).withSource(AxisSource.YAW);
+		AxisSettings roll = AxisSettings.defaultsFor(Axis.ROLL).withSource(AxisSource.YAW);
 
-	@Test
-	void pitchAndRollAreAlwaysKeptWithinTheirRange() {
-		// A scaled axis, or one driven by the unwrapped yaw, could otherwise exceed the range.
-		assertEquals(90, AxisSettings.defaultsFor(Axis.PITCH).clamp(Axis.PITCH, 400));
-		assertEquals(-90, AxisSettings.defaultsFor(Axis.PITCH).clamp(Axis.PITCH, -400));
-		assertEquals(180, AxisSettings.defaultsFor(Axis.ROLL).clamp(Axis.ROLL, 400));
-	}
-
-	@Test
-	void clampRespectsLimitsUnlessUnlimited() {
-		AxisSettings limited = YAW.withLimits(-30, 60);
-
-		assertEquals(60, limited.clamp(Axis.YAW, 90));
-		assertEquals(-30, limited.clamp(Axis.YAW, -90));
-		assertEquals(10, limited.clamp(Axis.YAW, 10));
-		assertEquals(400, YAW.clamp(Axis.YAW, 400));
+		assertEquals(400, YAW.map(Axis.YAW, right));
+		assertEquals(179, YAW.withLimits(-180, 179).map(Axis.YAW, right));
+		assertEquals(-179, YAW.withLimits(-179, 180).map(Axis.YAW, left));
+		assertEquals(90, pitch.map(Axis.PITCH, right));
+		assertEquals(-90, pitch.map(Axis.PITCH, left));
+		assertEquals(180, roll.map(Axis.ROLL, right));
 	}
 
 	@Test

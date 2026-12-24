@@ -5,7 +5,7 @@ import java.util.Optional;
 /**
  * Pure functions turning raw goggles poses into per-frame Minecraft view offsets.
  *
- * <p>The first pose (and the pose after {@link #recentre}) defines "straight ahead"; offsets are
+ * <p>The first pose after {@link TrackerState#initial()} defines "straight ahead"; offsets are
  * measured from it, like the head-tracked pan in shramko-goggles-link's {@code PanController}.
  */
 public final class PoseProcessor {
@@ -40,21 +40,13 @@ public final class PoseProcessor {
 		return previous.tracked(pose, relativeYaw, offset, continuous, nowNanos);
 	}
 
-	/** Forgets the reference pose; the next fresh pose becomes "straight ahead". */
-	public static TrackerState recentre(TrackerState state) {
-		return state.recentred();
-	}
-
 	/**
 	 * Rotation the player should turn by this frame in {@link TrackingMode#PLAYER} mode: the change
 	 * of offset between two continuous frames, or zero when the frames are not continuous (so
 	 * recentring, losing and regaining tracking never yank the player's view).
 	 */
 	public static HeadOffset turnDelta(TrackerState previous, TrackerState current) {
-		if (!current.continuous() || !current.active() || !previous.active()) {
-			return HeadOffset.ZERO;
-		}
-		return current.offset().minus(previous.offset());
+		return current.continuous() ? current.offset().minus(previous.offset()) : HeadOffset.ZERO;
 	}
 
 	/**

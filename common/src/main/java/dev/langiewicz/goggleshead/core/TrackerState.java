@@ -32,6 +32,7 @@ public record TrackerState(
 		Objects.requireNonNull(offset, "offset");
 	}
 
+	/** No centre yet: the next fresh pose becomes "straight ahead". Also the state to recentre with. */
 	public static TrackerState initial() {
 		return new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, 0);
 	}
@@ -51,10 +52,5 @@ public record TrackerState(
 	TrackerState inactiveAt(long nowNanos) {
 		return new TrackerState(false, false, HeadOffset.ZERO, centred, centrePitch, centreRoll, lastYaw, relativeYaw,
 				nowNanos);
-	}
-
-	/** Forgets the centre, so the next fresh pose becomes "straight ahead"; keeps the frame time. */
-	TrackerState recentred() {
-		return new TrackerState(false, false, HeadOffset.ZERO, false, 0, 0, 0, 0, lastFrameNanos);
 	}
 }

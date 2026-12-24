@@ -7,7 +7,7 @@ package dev.langiewicz.goggleshead.core;
  */
 public record ViewAngles(float yaw, float pitch, float roll) {
 
-	public static final float MAX_PITCH = 90.0F;
+	private static final float MAX_PITCH = (float) PitchLimiter.MAX_PITCH;
 
 	/** Adds a head offset; pitch stays within Minecraft's +-90 degrees. */
 	public ViewAngles plus(HeadOffset offset) {

@@ -201,7 +201,7 @@ and set the port to 4243 in the settings.
 ## Building from source
 
 Prerequisites: **JDK 25** (for example [Temurin](https://adoptium.net/) or `sdk install java 25-tem`)
-and Git. Gradle is not needed: the wrapper (`./gradlew`, Gradle 9.9.3) downloads it. Started from
+and Git. Gradle is not needed: the wrapper (`./gradlew`) downloads it. Started from
 an older JDK (17 or newer), Gradle still runs the build on JDK 25 and downloads one if none is
 installed (`gradle/gradle-daemon-jvm.properties`). Fabric Loom and NeoForge's ModDevGradle
 download Minecraft and libraries on the first build (a few GB, cached in `~/.gradle`); NeoForge's
@@ -276,6 +276,7 @@ neoforge/        NeoForge entrypoint (config screen in the mods list), CameraMix
                  and roll), test mod running the shared scenario
 build-logic/     Gradle convention plugins: Java tooling, and packaging common into loader jars
 tools/           fake_goggles.py (sender for testing), pose_monitor.py (inspect live packets),
+                 opentrack_udp.py (packet format and helpers both use),
                  make_icon.py (draws icon.png), make_promo.py (draws the promo banner),
                  pixel_font.py (5x7 pixel font for the banner)
 docs/PROTOCOL.md The opentrack UDP format, and how shramko-goggles-link produces it for DJI Goggles 3

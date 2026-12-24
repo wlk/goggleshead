@@ -10,14 +10,13 @@ Examples:
     python3 tools/fake_goggles.py --pattern still --yaw 30 --pitch 10
 """
 import argparse
-import ipaddress
 import math
 import socket
-import struct
 import sys
 import time
 
-PACKET = struct.Struct('<6d')
+from opentrack_udp import DEFAULT_HOST, DEFAULT_PORT, PACKET, port, socket_family
+
 PATTERNS = ('sweep', 'nod', 'roll', 'circle', 'still')
 
 
@@ -35,17 +34,10 @@ def angle(text):
     return value
 
 
-def port(text):
-    value = int(text)
-    if not 1 <= value <= 65535:
-        raise argparse.ArgumentTypeError('must be 1-65535')
-    return value
-
-
 def parse_args(argv):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--host', default='127.0.0.1', help='where Minecraft listens (default 127.0.0.1)')
-    p.add_argument('--port', type=port, default=4242, help='UDP port (default 4242, like opentrack)')
+    p.add_argument('--host', default=DEFAULT_HOST, help='where Minecraft listens (default 127.0.0.1)')
+    p.add_argument('--port', type=port, default=DEFAULT_PORT, help='UDP port (default 4242, like opentrack)')
     p.add_argument('--rate', type=positive_float, default=100.0, help='packets per second (goggles: 100)')
     p.add_argument('--pattern', choices=PATTERNS, default='sweep', help='head movement to simulate')
     p.add_argument('--amplitude', type=angle, default=40.0, help='peak angle in degrees for moving patterns')
@@ -69,14 +61,6 @@ def pose_at(args, t):
     if args.pattern == 'circle':
         return args.amplitude * phase, args.amplitude / 2 * math.cos(2 * math.pi * t / args.period), 0.0
     return args.yaw, args.pitch, args.roll
-
-
-def socket_family(host):
-    """AF_INET6 for an IPv6 address such as ::1 (the mod can listen there too), else AF_INET as before."""
-    try:
-        return socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
-    except ValueError:  # a host name such as localhost, or '' for any address
-        return socket.AF_INET
 
 
 def main(argv=None):

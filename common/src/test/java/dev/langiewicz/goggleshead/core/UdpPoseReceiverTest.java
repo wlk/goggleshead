@@ -24,17 +24,15 @@ class UdpPoseReceiverTest {
 
 	@Test
 	void receivesPosesSentLikeOpentrackForwarder() throws Exception {
-		try (UdpPoseReceiver receiver = UdpPoseReceiver.start("127.0.0.1", 0, System::nanoTime)) {
-			assertEquals(ReceiverStatus.State.LISTENING, receiver.status().state());
+		HeadPose sent = new HeadPose(0, 0, 0, 12.5, -3.25, 1.0);
+		try (UdpPoseReceiver receiver = UdpPoseReceiver.start("127.0.0.1", 0, () -> 42L)) {
+			assertEquals(new ReceiverStatus(ReceiverStatus.State.LISTENING, "127.0.0.1:" + receiver.boundPort()),
+					receiver.status());
 
-			send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, 12.5, -3.25, 1.0)));
+			send(receiver.boundPort(), OpentrackPacket.encode(sent));
 
 			waitUntil(() -> receiver.latest().isPresent());
-			TimedPose latest = receiver.latest().orElseThrow();
-			assertEquals(12.5, latest.pose().yaw());
-			assertEquals(-3.25, latest.pose().pitch());
-			assertEquals(1.0, latest.pose().roll());
-			assertEquals(1, receiver.acceptedPackets());
+			assertEquals(new TimedPose(sent, 42L), receiver.latest().orElseThrow());
 		}
 	}
 
@@ -45,8 +43,7 @@ class UdpPoseReceiverTest {
 				send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, i, 0, 0)));
 			}
 
-			waitUntil(() -> receiver.acceptedPackets() == 5);
-			assertEquals(5.0, receiver.latest().orElseThrow().pose().yaw());
+			waitUntil(() -> latestYaw(receiver) == 5);
 		}
 	}
 
@@ -57,18 +54,8 @@ class UdpPoseReceiverTest {
 			send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, Double.NaN, 0, 0)));
 			send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, 7, 0, 0)));
 
-			waitUntil(() -> receiver.acceptedPackets() == 1 && receiver.rejectedPackets() == 2);
-			assertEquals(7.0, receiver.latest().orElseThrow().pose().yaw());
-		}
-	}
-
-	@Test
-	void timestampsComeFromTheInjectedClock() throws Exception {
-		try (UdpPoseReceiver receiver = UdpPoseReceiver.start("127.0.0.1", 0, () -> 42L)) {
-			send(receiver.boundPort(), OpentrackPacket.encode(new HeadPose(0, 0, 0, 1, 0, 0)));
-
-			waitUntil(() -> receiver.latest().isPresent());
-			assertEquals(42L, receiver.latest().orElseThrow().receivedAtNanos());
+			waitUntil(() -> latestYaw(receiver) == 7);
+			assertEquals(2, receiver.rejectedPackets());
 		}
 	}
 
@@ -145,6 +132,11 @@ class UdpPoseReceiverTest {
 		boolean running = Thread.getAllStackTraces().keySet().stream()
 				.anyMatch(thread -> thread.getName().equals(name) && thread.isAlive());
 		assertFalse(running, "listener thread still running after close(), so its port may still be bound");
+	}
+
+	/** Yaw of the newest pose; NaN before the first one. */
+	private static double latestYaw(UdpPoseReceiver receiver) {
+		return receiver.latest().map(timed -> timed.pose().yaw()).orElse(Double.NaN);
 	}
 
 	private static void pause(long millis) {

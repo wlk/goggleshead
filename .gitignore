@@ -24,6 +24,10 @@ bin/
 .classpath
 .project
 
+# python
+
+__pycache__/
+
 # macos
 
 *.DS_Store

@@ -7,34 +7,17 @@ If an axis moves the other way, turn on its "Invert" setting (yawInvert / pitchI
 config/goggleshead.json).
 """
 import argparse
-import ipaddress
 import socket
-import struct
 import sys
 import time
 
-PACKET = struct.Struct('<6d')
-
-
-def port(text):
-    value = int(text)
-    if not 1 <= value <= 65535:
-        raise argparse.ArgumentTypeError('must be 1-65535')
-    return value
-
-
-def socket_family(host):
-    """AF_INET6 for an IPv6 address such as ::1 (the mod can listen there too), else AF_INET as before."""
-    try:
-        return socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
-    except ValueError:  # a host name such as localhost, or '' for any address
-        return socket.AF_INET
+from opentrack_udp import DEFAULT_HOST, DEFAULT_PORT, PACKET, port, socket_family
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--host', default='127.0.0.1', help='address to listen on (default 127.0.0.1)')
-    p.add_argument('--port', type=port, default=4242, help='UDP port (default 4242)')
+    p.add_argument('--host', default=DEFAULT_HOST, help='address to listen on (default 127.0.0.1)')
+    p.add_argument('--port', type=port, default=DEFAULT_PORT, help='UDP port (default 4242)')
     args = p.parse_args(argv)
 
     try:

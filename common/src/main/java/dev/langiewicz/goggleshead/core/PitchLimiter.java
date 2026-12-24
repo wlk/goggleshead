@@ -10,7 +10,7 @@ package dev.langiewicz.goggleshead.core;
  */
 public final class PitchLimiter {
 
-	public static final double MAX_PITCH = 90.0;
+	static final double MAX_PITCH = 90.0;
 
 	/** Tolerance for "the player is at the limit", absorbing float rounding in Minecraft. */
 	private static final double AT_LIMIT_EPSILON = 1e-3;

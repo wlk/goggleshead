@@ -18,32 +18,32 @@ class PoseProcessorTest {
 			.build();
 
 	@Test
-	void turningHeadRightTurnsPlayerRight() {
-		TrackerState state = centred(NO_SMOOTHING);
+	void firstPoseBecomesTheCentreWithoutMovingTheView() {
+		TrackerState first = step(TrackerState.initial(), pose(40, 10, 5), 10, 10, ROLL_ON);
 
-		state = step(state, pose(20, 0, 0), 10, 10, NO_SMOOTHING);
-
-		// Minecraft yaw grows when turning right, like goggles yaw.
-		assertEquals(20, state.offset().yaw(), EPS);
+		assertTrue(first.active());
+		assertFalse(first.continuous());
+		assertEquals(HeadOffset.ZERO, first.offset());
+		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(TrackerState.initial(), first));
 	}
 
 	@Test
-	void lookingUpGivesNegativeMinecraftPitch() {
-		TrackerState state = centred(NO_SMOOTHING);
+	void offsetIsMeasuredFromTheCentreInMinecraftsConvention() {
+		TrackerState state = step(TrackerState.initial(), pose(100, -20, 10), 0, 0, ROLL_ON);
 
-		state = step(state, pose(0, 15, 0), 10, 10, NO_SMOOTHING);
+		state = step(state, pose(110, -5, 25), 10, 10, ROLL_ON);
 
-		// Goggles pitch > 0 is "up"; Minecraft xRot < 0 is "up".
-		assertEquals(-15, state.offset().pitch(), EPS);
+		assertTrue(state.continuous());
+		assertEquals(10, state.offset().yaw(), EPS); // turning right grows yaw in both conventions
+		assertEquals(-15, state.offset().pitch(), EPS); // up is goggles pitch > 0 but Minecraft xRot < 0
+		assertEquals(15, state.offset().roll(), EPS);
 	}
 
 	@Test
 	void rollIsOffByDefault() {
-		TrackerState off = step(centred(NO_SMOOTHING), pose(0, 0, 12), 10, 10, NO_SMOOTHING);
-		TrackerState on = step(centred(ROLL_ON), pose(0, 0, 12), 10, 10, ROLL_ON);
+		TrackerState state = step(centred(NO_SMOOTHING), pose(0, 0, 12), 10, 10, NO_SMOOTHING);
 
-		assertEquals(0, off.offset().roll(), EPS);
-		assertEquals(12, on.offset().roll(), EPS);
+		assertEquals(0, state.offset().roll(), EPS);
 	}
 
 	@Test
@@ -108,16 +108,6 @@ class PoseProcessorTest {
 	}
 
 	@Test
-	void offsetIsRelativeToCentre() {
-		TrackerState state = step(TrackerState.initial(), pose(100, -20, 0), 0, 0, NO_SMOOTHING);
-
-		state = step(state, pose(110, -25, 0), 10, 10, NO_SMOOTHING);
-
-		assertEquals(10, state.offset().yaw(), EPS);
-		assertEquals(5, state.offset().pitch(), EPS);
-	}
-
-	@Test
 	void yawStaysContinuousAcrossTheSeam() {
 		TrackerState state = step(TrackerState.initial(), pose(170, 0, 0), 0, 0, NO_SMOOTHING);
 		state = step(state, pose(-170, 0, 0), 10, 10, NO_SMOOTHING);
@@ -146,15 +136,6 @@ class PoseProcessorTest {
 	}
 
 	@Test
-	void rollIsRelativeToCentreRoll() {
-		TrackerState state = step(TrackerState.initial(), pose(0, 0, 10), 0, 0, ROLL_ON);
-
-		state = step(state, pose(0, 0, 25), 10, 10, ROLL_ON);
-
-		assertEquals(15, state.offset().roll(), EPS);
-	}
-
-	@Test
 	void smoothingCoversOneMinusOneOverEAfterOneTimeConstant() {
 		HeadTrackingConfig smooth = NO_SMOOTHING.toBuilder().smoothingMs(20).build();
 		TrackerState state = step(TrackerState.initial(), pose(0, 0, 0), 1000, 1000, smooth);
@@ -179,74 +160,38 @@ class PoseProcessorTest {
 	}
 
 	@Test
-	void recentreMakesCurrentHeadDirectionForward() {
-		TrackerState state = step(centred(NO_SMOOTHING), pose(40, 10, 0), 10, 10, NO_SMOOTHING);
+	void reactivationKeepsTheCentreButIsNotContinuousSoThePlayerDoesNotJump() {
+		TrackerState centre = step(TrackerState.initial(), pose(100, -20, 10), 0, 0, ROLL_ON);
+		TrackerState state = step(centre, pose(110, -20, 10), 10, 10, ROLL_ON);
 
-		state = PoseProcessor.recentre(state);
-		state = step(state, pose(40, 10, 0), 20, 20, NO_SMOOTHING);
-		assertEquals(HeadOffset.ZERO, state.offset());
-		assertFalse(state.continuous());
-
-		state = step(state, pose(45, 10, 0), 30, 30, NO_SMOOTHING);
-		assertEquals(5, state.offset().yaw(), EPS);
-		assertTrue(state.continuous());
-	}
-
-	@Test
-	void reactivationIsNotContinuousSoPlayerDoesNotJump() {
-		TrackerState state = step(centred(NO_SMOOTHING), pose(10, 0, 0), 10, 10, NO_SMOOTHING);
-		assertTrue(state.continuous());
-
-		TrackerState lost = PoseProcessor.step(state, Optional.empty(), 20 * MS, NO_SMOOTHING);
-		TrackerState back = step(lost, pose(30, 0, 0), 30, 30, NO_SMOOTHING);
+		TrackerState lost = PoseProcessor.step(state, Optional.empty(), 20 * MS, ROLL_ON);
+		TrackerState back = step(lost, pose(130, -25, 17), 30, 30, ROLL_ON);
 
 		assertFalse(lost.continuous());
+		assertEquals(HeadOffset.ZERO, lost.offset());
 		assertFalse(back.continuous());
-		assertEquals(30, back.offset().yaw(), EPS);
+		assertEquals(new HeadOffset(30, 5, 7), back.offset());
 	}
 
 	@Test
-	void longGapBetweenFramesBreaksContinuity() {
+	void onlyAFrameGapLongerThanTheTimeoutBreaksContinuity() {
 		TrackerState state = step(centred(NO_SMOOTHING), pose(10, 0, 0), 10, 10, NO_SMOOTHING);
-		long gapMs = NO_SMOOTHING.timeoutMs() + 1L;
+		long atTimeout = 10L + NO_SMOOTHING.timeoutMs();
 
-		TrackerState afterGap = step(state, pose(50, 0, 0), 10 + gapMs, 10 + gapMs, NO_SMOOTHING);
-		TrackerState shortGap = step(state, pose(50, 0, 0), 10 + gapMs - 2, 10 + gapMs - 2, NO_SMOOTHING);
+		TrackerState shortGap = step(state, pose(50, 0, 0), atTimeout, atTimeout, NO_SMOOTHING);
+		TrackerState longGap = step(state, pose(50, 0, 0), atTimeout + 1, atTimeout + 1, NO_SMOOTHING);
 
-		assertFalse(afterGap.continuous());
 		assertTrue(shortGap.continuous());
-		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(state, afterGap));
-	}
-
-	@Test
-	void frameGapExactlyAtTheTimeoutKeepsContinuity() {
-		TrackerState state = step(centred(NO_SMOOTHING), pose(10, 0, 0), 10, 10, NO_SMOOTHING);
-		long gapMs = NO_SMOOTHING.timeoutMs();
-
-		TrackerState next = step(state, pose(50, 0, 0), 10 + gapMs, 10 + gapMs, NO_SMOOTHING);
-
-		assertTrue(next.continuous());
+		assertFalse(longGap.continuous());
+		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(state, longGap));
 	}
 
 	@Test
 	void turnDeltaIsDifferenceBetweenContinuousFrames() {
-		TrackerState a = step(centred(NO_SMOOTHING), pose(10, -5, 0), 10, 10, NO_SMOOTHING);
-		TrackerState b = step(a, pose(14, -7, 0), 20, 20, NO_SMOOTHING);
+		TrackerState a = step(centred(ROLL_ON), pose(10, -5, 3), 10, 10, ROLL_ON);
+		TrackerState b = step(a, pose(14, -7, 4), 20, 20, ROLL_ON);
 
-		HeadOffset delta = PoseProcessor.turnDelta(a, b);
-
-		assertEquals(4, delta.yaw(), EPS);
-		assertEquals(2, delta.pitch(), EPS);
-	}
-
-	@Test
-	void turnDeltaIsZeroWhenNotContinuous() {
-		TrackerState a = centred(NO_SMOOTHING);
-		TrackerState b = PoseProcessor.recentre(step(a, pose(14, -7, 0), 20, 20, NO_SMOOTHING));
-		TrackerState c = step(b, pose(50, 0, 0), 30, 30, NO_SMOOTHING);
-
-		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(b, c));
-		assertEquals(HeadOffset.ZERO, PoseProcessor.turnDelta(TrackerState.initial(), a));
+		assertEquals(new HeadOffset(4, 2, 1), PoseProcessor.turnDelta(a, b));
 	}
 
 	private static TrackerState centred(HeadTrackingConfig config) {

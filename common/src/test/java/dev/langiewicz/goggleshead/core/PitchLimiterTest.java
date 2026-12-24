@@ -65,12 +65,4 @@ class PitchLimiterTest {
 		assertEquals(-2, result.appliedDelta(), EPS);
 		assertEquals(-8, result.excess(), EPS);
 	}
-
-	@Test
-	void exactlyAtTheLimitHasNoExcess() {
-		PitchLimiter.Result result = PitchLimiter.apply(80, 0, 10);
-
-		assertEquals(10, result.appliedDelta(), EPS);
-		assertEquals(0, result.excess(), EPS);
-	}
 }

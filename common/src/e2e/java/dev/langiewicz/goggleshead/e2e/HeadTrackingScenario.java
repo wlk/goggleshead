@@ -142,10 +142,7 @@ public final class HeadTrackingScenario {
 	}
 
 	private void settingsScreenOpensFromModList() {
-		String title = openSettingsFromModList("goggleshead-settings");
-		if (!SETTINGS_TITLE.equals(title)) {
-			throw new AssertionError("the mod list opened '" + title + "' instead of the settings screen");
-		}
+		checkSettingsFromModList("goggleshead-settings");
 		LOG.info("OK settings screen opens from the mod list");
 	}
 
@@ -156,10 +153,7 @@ public final class HeadTrackingScenario {
 		switchLanguage(POLISH);
 		try {
 			expectText("settings tab in Polish", "Ogólne", GENERAL_TAB);
-			String title = openSettingsFromModList("goggleshead-settings-pl");
-			if (!SETTINGS_TITLE.equals(title)) {
-				throw new AssertionError("the Polish mod list opened '" + title + "' instead of the settings screen");
-			}
+			checkSettingsFromModList("goggleshead-settings-pl");
 		} finally {
 			switchLanguage(original);
 		}
@@ -167,14 +161,17 @@ public final class HeadTrackingScenario {
 	}
 
 	/**
-	 * Opens the settings screen, screenshots every tab ({@code <prefix>-<tab>.png}, also used in the
-	 * README), closes it again and returns its title.
+	 * Opens the settings screen, checks its title and tabs, screenshots every tab
+	 * ({@code <prefix>-<tab>.png}, also used in the README) and closes it again.
 	 */
-	private String openSettingsFromModList(String screenshotPrefix) {
+	private void checkSettingsFromModList(String screenshotPrefix) {
 		driver.runOnClient(minecraft -> minecraft.gui.setScreen(
 				settingsFromModList.apply(minecraft.gui.screen())));
 		driver.waitTicks(SETTLE_TICKS);
 		String title = driver.computeOnClient(minecraft -> minecraft.gui.screen().getTitle().getString());
+		if (!SETTINGS_TITLE.equals(title)) {
+			throw new AssertionError("the mod list opened '" + title + "' instead of the settings screen");
+		}
 		List<String> tabs = driver.computeOnClient(minecraft -> settingsScreen(minecraft).tabs.keySet().stream()
 				.map(key -> key.substring(key.lastIndexOf('.') + 1)) // keys are <mod>.midnightconfig.category.<tab>
 				.toList());
@@ -189,7 +186,6 @@ public final class HeadTrackingScenario {
 			LOG.info("Settings screenshot: {}", screenshot);
 		}
 		driver.runOnClient(minecraft -> minecraft.gui.screen().onClose());
-		return title;
 	}
 
 	private static MidnightConfigScreen settingsScreen(Minecraft minecraft) {

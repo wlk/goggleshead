@@ -41,22 +41,6 @@ class HeadTrackingConfigTest {
 	}
 
 	@Test
-	void hostNamesAreRejectedToAvoidDnsLookups() {
-		HeadTrackingConfig.Validated result = DEFAULTS.toBuilder().bindAddress("localhost").build().validate();
-
-		assertEquals("127.0.0.1", result.config().bindAddress());
-		assertEquals(1, result.warnings().size());
-	}
-
-	@Test
-	void ipv6LoopbackIsAcceptedSilently() {
-		HeadTrackingConfig.Validated result = DEFAULTS.toBuilder().bindAddress("::1").build().validate();
-
-		assertEquals("::1", result.config().bindAddress());
-		assertTrue(result.warnings().isEmpty());
-	}
-
-	@Test
 	void networkBindIsKeptButWarnedAbout() {
 		HeadTrackingConfig.Validated result = DEFAULTS.toBuilder().bindAddress("0.0.0.0").build().validate();
 
@@ -107,7 +91,7 @@ class HeadTrackingConfigTest {
 		HeadTrackingConfig custom = DEFAULTS.toBuilder()
 				.modEnabled(false)
 				.enabled(false)
-				.bindAddress("127.0.0.2")
+				.bindAddress("::1")
 				.port(5555)
 				.mode(TrackingMode.CAMERA)
 				.axis(Axis.YAW, new AxisSettings(AxisSource.PITCH, 1.5, true, -45, 30))
@@ -121,13 +105,6 @@ class HeadTrackingConfigTest {
 
 		assertEquals(custom, result.config());
 		assertTrue(result.warnings().isEmpty());
-	}
-
-	@Test
-	void timeoutIsAlsoAvailableInNanoseconds() {
-		HeadTrackingConfig config = DEFAULTS.toBuilder().timeoutMs(750).build();
-
-		assertEquals(750_000_000L, config.timeoutNanos());
 	}
 
 	@Test

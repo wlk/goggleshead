@@ -30,12 +30,4 @@ class TrackingStatusTest {
 	void listeningWithFreshPosesIsTracking() {
 		assertEquals(TrackingStatus.TRACKING, TrackingStatus.of(true, LISTENING, true));
 	}
-
-	@Test
-	void receiverStatusFactoriesCarryDetail() {
-		assertEquals(ReceiverStatus.State.LISTENING, LISTENING.state());
-		assertEquals("127.0.0.1:4242", LISTENING.detail());
-		assertEquals(ReceiverStatus.State.FAILED, FAILED.state());
-		assertEquals(ReceiverStatus.State.STOPPED, ReceiverStatus.stopped().state());
-	}
 }

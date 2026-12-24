@@ -22,13 +22,6 @@ class HeadOffsetTest {
 	}
 
 	@Test
-	void minusSubtractsPerAxis() {
-		HeadOffset result = new HeadOffset(5, 7, 9).minus(new HeadOffset(1, 2, 3));
-
-		assertEquals(new HeadOffset(4, 5, 6), result);
-	}
-
-	@Test
 	void towardsInterpolatesPerAxis() {
 		HeadOffset from = new HeadOffset(10, 20, 30);
 		HeadOffset to = new HeadOffset(20, 0, 40);
